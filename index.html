@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LG Solar</title>
+    <link rel="stylesheet" href="styles.css">
+    <meta name="description" content="LG Solar - Soluciones de energía solar limpia">
+    <meta name="theme-color" content="#2c3e50">
+</head>
+<body>
+
+    <header>
+        <div class="logo-section">
+            <h1>LG Solar</h1>
+            <p>Mejora el medio ambiente</p>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="#">Por que LG Solar</a></li>
+                <li><a href="#">Acerca de</a></li>
+                <li><a href="#">Contacto</a></li>
+            </ul>
+        </nav>
+    </header>
+    
+    <section class="hero-section">
+        <div class="hero-content">
+            <h2>Son tiempos de cambio</h2>
+            <p>Genera y almacena tu propia energia. Empieza a ahorrar ya con energia limpia y ecologica.</p>
+            <button class="btn-vercomo">Vercomo</button>
+        </div>
+    </section> 
+    <section class="form-section">
+        <div class="form-container">
+            
+            <h3>¡Obtén hoy un estimado sin compromiso!</h3>
+
+            <form id="miFormulario">
+                <div class="form-row">
+                    <div>
+                        <label for="nombre">Nombre *</label>
+                        <input type="text" id="nombre" name="nombre" required>
+                    </div>
+
+                    <div>
+                        <label for="apellido">Apellido *</label>
+                        <input type="text" id="apellido" name="apellido" required>
+                    </div>
+
+                    <div>
+                        <label for="email">Email *</label>
+                        <input type="email" id="email" name="email" pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$" required>
+                    </div>
+
+                    <div>
+                        <label for="telefono">Teléfono *</label>
+                        <input type="tel" id="telefono" name="telefono" pattern="[0-9\-\+\s]{7,}" required>
+                    </div>
+
+                    <div>
+                        <label for="direccion">Dirección</label>
+                        <input type="text" id="direccion" name="direccion">
+                    </div>
+                </div>
+
+                <div class="checkboxes">
+                    <label><input type="checkbox" id="propietario" name="propietario"> Propietario</label>
+                    <label><input type="checkbox" id="empresario" name="empresario"> Empresario</label>
+                </div>
+
+                <button type="submit" class="btn-enviar">Enviar</button>
+            </form>
+        </div>
+    </section>
+
+    <div id="mensaje-respuesta" class="mensaje-oculto"></div>
+
+    <script>
+        document.getElementById("miFormulario").addEventListener("submit", function(event) {
+            event.preventDefault();
+
+
+            const nombre = document.getElementById("nombre").value;
+            const apellido = document.getElementById("apellido").value;
+            const email = document.getElementById("email").value;
+            const telefono = document.getElementById("telefono").value;
+            const direccion = document.getElementById("direccion").value;
+            const propietario = document.getElementById("propietario").checked ? "Sí" : "No";
+            const empresario = document.getElementById("empresario").checked ? "Sí" : "No";
+
+
+            if (!validarEmail(email)) {
+                alert("❌ Email inválido");
+                return;
+            }
+
+
+            if (telefono.length < 7) {
+                alert("❌ Teléfono muy corto");
+                return;
+            }
+
+
+            const mensaje = `✅ ¡Registrado correctamente!
+
+📋 DATOS INGRESADOS:
+━━━━━━━━━━━━━━━━━━━━
+👤 Nombre: ${nombre}
+👤 Apellido: ${apellido}
+📧 Email: ${email}
+📞 Teléfono: ${telefono}
+🏠 Dirección: ${direccion || "No especificada"}
+━━━━━━━━━━━━━━━━━━━━
+🏡 Propietario: ${propietario}
+💼 Empresario: ${empresario}`;
+
+            alert(mensaje);
+            this.reset();
+        });
+
+        function validarEmail(email) {
+            const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return regex.test(email);
+        }
+
+        function mostrarMensaje(texto, tipo) {
+            alert(texto);
+        }
+    </script>
+
+    <style>
+        .mensaje-respuesta {
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 4px;
+            display: none;
+        }
+
+        .mensaje-respuesta.exito {
+            display: block;
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .mensaje-respuesta.error {
+            display: block;
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+
+</body>
+</html>
