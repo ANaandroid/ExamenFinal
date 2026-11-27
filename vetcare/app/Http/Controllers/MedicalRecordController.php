@@ -7,6 +7,7 @@ use App\Models\Appointment;
 use App\Models\MedicalRecord;
 use App\Services\MedicalRecordAttachmentService;
 use App\Services\MedicalRecordService;
+use App\Services\Messaging\WhatsAppLinkBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -46,7 +47,12 @@ class MedicalRecordController extends Controller
 
         $medicalRecord->load(['pet.client', 'veterinarian.user', 'appointment.service', 'prescription.items', 'attachments']);
 
-        return view('medical-records.show', ['record' => $medicalRecord]);
+        return view('medical-records.show', [
+            'record' => $medicalRecord,
+            'prescriptionWhatsappUrl' => $medicalRecord->prescription && request()->user()->isStaff()
+                ? app(WhatsAppLinkBuilder::class)->prescription($medicalRecord->prescription)
+                : null,
+        ]);
     }
 
     public function edit(MedicalRecord $medicalRecord): View

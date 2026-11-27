@@ -78,6 +78,9 @@ verificación queda en `storage/logs/laravel.log` (`MAIL_MAILER=log`).
   contado). **Anular** (solo admin) devuelve el dinero en la caja abierta, devuelve el stock de lo
   vendido y deja rastro: nada se borra. Los reportes y el panel usan los **ingresos cobrados**.
   La facturación electrónica se conectará implementando `App\Contracts\TaxDocumentGateway`.
+- **Recordatorios por WhatsApp sin costo**: botones que abren `https://wa.me/<número>?text=…` con
+  el mensaje ya escrito (recordatorio de cita, vacuna por vencer y receta). Los teléfonos se
+  normalizan con el código de país de `config/vetcare.php` → `whatsapp` (Perú: 51). Sin API de pago.
 - **Carnet de vacunación**: el veterinario o el administrador registra vacunas y
   desparasitaciones; si no se indica la próxima dosis se calcula según el tipo
   (`config/vetcare.php` → `next_dose_months`: vacuna 12 meses, desparasitación 3) o se marca como
@@ -173,7 +176,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 155 pruebas automatizadas
+php artisan test     # 169 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -220,6 +223,7 @@ app/
     Billing/InvoiceService.php     Comprobantes: emitir, venta de mostrador y anular
     Billing/PaymentService.php     Pagos parciales o totales en la caja abierta
     Billing/CashRegisterService.php  Apertura y cierre de caja
+    Messaging/WhatsAppLinkBuilder.php  Enlaces wa.me y normalización de teléfonos
   Contracts/         TaxDocumentGateway (punto de conexión con SUNAT; hoy NullTaxDocumentGateway)
   Support/           Money (montos en céntimos, sin errores de redondeo)
   Http/

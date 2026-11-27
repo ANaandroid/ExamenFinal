@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\ProductBatch;
 use App\Models\User;
 use App\Models\Vaccination;
+use App\Services\Messaging\WhatsAppLinkBuilder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -56,6 +57,8 @@ class DashboardController extends Controller
             ->dueWithin($alertDays)
             ->limit(self::DUE_VACCINATIONS_LIMIT)
             ->get();
+        $whatsapp = app(WhatsAppLinkBuilder::class);
+        $vaccinationLinks = $dueVaccinations->mapWithKeys(fn (Vaccination $v) => [$v->id => $whatsapp->vaccinationDue($v)]);
 
         $alertsLimit = (int) config('vetcare.inventory.dashboard_alerts');
 
@@ -67,7 +70,7 @@ class DashboardController extends Controller
             ->limit($alertsLimit)
             ->get();
 
-        return view('dashboard', compact('todayAppointments', 'stats', 'dueVaccinations', 'vet', 'alertDays', 'lowStockProducts', 'expiringBatches'));
+        return view('dashboard', compact('todayAppointments', 'stats', 'dueVaccinations', 'vaccinationLinks', 'vet', 'alertDays', 'lowStockProducts', 'expiringBatches'));
     }
 
     private function clientDashboard(User $user): View

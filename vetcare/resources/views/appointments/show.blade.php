@@ -13,6 +13,7 @@
             </p>
         </div>
         <div class="flex gap-2">
+            <x-whatsapp-button :url="$whatsappUrl" label="Recordar por WhatsApp" class="self-center" />
             <x-link-button variant="secondary" :href="route('appointments.index')">Volver</x-link-button>
             @can('update', $appointment)
                 <x-link-button :href="route('appointments.edit', $appointment)">Reprogramar</x-link-button>

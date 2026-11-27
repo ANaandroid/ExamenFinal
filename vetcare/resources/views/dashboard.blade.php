@@ -60,14 +60,15 @@
             <x-card :title="'Vacunas por vencer ('.$alertDays.' días)'" :padding="false">
                 <ul class="divide-y divide-gray-100">
                     @forelse ($dueVaccinations as $v)
-                        <li class="px-6 py-3">
-                            <a href="{{ route('pets.show', $v->pet) }}" class="block hover:text-indigo-600">
+                        <li class="flex items-center justify-between gap-3 px-6 py-3">
+                            <a href="{{ route('pets.show', $v->pet) }}" class="block min-w-0 hover:text-indigo-600">
                                 <p class="font-medium text-gray-800">{{ $v->pet->name }} <span class="text-sm text-gray-400">· {{ $v->name }}</span></p>
                                 <p class="text-sm text-gray-500">
                                     {{ $v->next_dose_at->format('d/m/Y') }} ({{ $v->next_dose_at->diffForHumans() }})
                                     — {{ $v->pet->client->phone }}
                                 </p>
                             </a>
+                            <x-whatsapp-button :url="$vaccinationLinks[$v->id]" label="Avisar" class="shrink-0" />
                         </li>
                     @empty
                         <li class="px-6 py-10 text-center text-gray-500">Ninguna vacuna vence pronto.</li>

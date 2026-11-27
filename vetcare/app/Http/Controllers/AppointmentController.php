@@ -15,6 +15,7 @@ use App\Models\Service;
 use App\Models\Veterinarian;
 use App\Services\AppointmentBookingService;
 use App\Services\AppointmentScheduler;
+use App\Services\Messaging\WhatsAppLinkBuilder;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -113,7 +114,7 @@ class AppointmentController extends Controller
             ->with('success', 'Cita reservada para el '.$appointment->starts_at->translatedFormat('l d \d\e F \a \l\a\s H:i').'.');
     }
 
-    public function show(Request $request, Appointment $appointment): View
+    public function show(Request $request, Appointment $appointment, WhatsAppLinkBuilder $whatsapp): View
     {
         Gate::authorize('view', $appointment);
 
@@ -128,7 +129,11 @@ class AppointmentController extends Controller
             ->reject(fn (AppointmentStatus $status) => $canRecordConsultation && $status === AppointmentStatus::Completed)
             ->values();
 
-        return view('appointments.show', compact('appointment', 'transitions', 'canRecordConsultation'));
+        $whatsappUrl = $request->user()->isStaff() && $appointment->isUpcomingAndOpen()
+            ? $whatsapp->appointmentReminder($appointment)
+            : null;
+
+        return view('appointments.show', compact('appointment', 'transitions', 'canRecordConsultation', 'whatsappUrl'));
     }
 
     public function edit(Request $request, Appointment $appointment): View

@@ -59,9 +59,12 @@
         @if ($record->prescription)
             <x-card title="Receta" class="lg:col-span-2 lg:order-last" :padding="false">
                 <x-slot name="actions">
-                    @can('view', $record->prescription)
-                        <x-link-button variant="secondary" :href="route('prescriptions.pdf', $record->prescription)">Descargar PDF</x-link-button>
-                    @endcan
+                    <div class="flex items-center gap-2">
+                        <x-whatsapp-button :url="$prescriptionWhatsappUrl" label="Enviar" />
+                        @can('view', $record->prescription)
+                            <x-link-button variant="secondary" :href="route('prescriptions.pdf', $record->prescription)">Descargar PDF</x-link-button>
+                        @endcan
+                    </div>
                 </x-slot>
                 <ul class="divide-y divide-gray-100 text-sm">
                     @foreach ($record->prescription->items as $item)

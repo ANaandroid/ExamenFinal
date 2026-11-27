@@ -47,6 +47,11 @@ return [
         'max_files' => 10, // por envío
     ],
 
+    // WhatsApp (enlaces wa.me, sin API de pago). Código de país para normalizar teléfonos.
+    'whatsapp' => [
+        'country_code' => env('VETCARE_WHATSAPP_COUNTRY_CODE', '51'), // Perú
+    ],
+
     // Recordatorios por correo (comandos programados en routes/console.php).
     'reminders' => [
         'appointment_hours_before' => 24,
