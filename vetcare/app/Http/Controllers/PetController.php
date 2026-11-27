@@ -6,17 +6,16 @@ use App\Enums\PetSpecies;
 use App\Http\Requests\PetRequest;
 use App\Models\Client;
 use App\Models\Pet;
+use App\Services\PetProfileService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class PetController extends Controller
 {
-    private const PHOTO_DIRECTORY = 'pets';
+    public function __construct(private readonly PetProfileService $profiles) {}
 
     private const RECENT_APPOINTMENTS = 10;
 
@@ -30,7 +29,7 @@ class PetController extends Controller
             ->search($request->input('search'))
             ->when($request->filled('species'), fn ($q) => $q->where('species', $request->enum('species', PetSpecies::class)))
             ->orderBy('name')
-            ->paginate(12)
+            ->paginate(config('vetcare.per_page.pets'))
             ->withQueryString();
 
         return view('pets.index', compact('pets'));
@@ -50,10 +49,7 @@ class PetController extends Controller
     {
         Gate::authorize('create', Pet::class);
 
-        $pet = Pet::create([
-            ...$request->petAttributes(),
-            'photo_path' => $this->storePhoto($request->file('photo')),
-        ]);
+        $pet = $this->profiles->create($request->petAttributes(), $request->file('photo'));
 
         return to_route('pets.show', $pet)->with('success', "{$pet->name} fue registrado correctamente.");
     }
@@ -87,14 +83,7 @@ class PetController extends Controller
     {
         Gate::authorize('update', $pet);
 
-        $attributes = $request->petAttributes();
-
-        if ($request->hasFile('photo')) {
-            $this->deletePhoto($pet);
-            $attributes['photo_path'] = $this->storePhoto($request->file('photo'));
-        }
-
-        $pet->update($attributes);
+        $this->profiles->update($pet, $request->petAttributes(), $request->file('photo'));
 
         return to_route('pets.show', $pet)->with('success', 'Datos de la mascota actualizados.');
     }
@@ -107,18 +96,6 @@ class PetController extends Controller
         $pet->delete();
 
         return to_route('pets.index')->with('success', 'Mascota eliminada.');
-    }
-
-    private function storePhoto(?UploadedFile $photo): ?string
-    {
-        return $photo?->store(self::PHOTO_DIRECTORY, 'public') ?: null;
-    }
-
-    private function deletePhoto(Pet $pet): void
-    {
-        if ($pet->photo_path) {
-            Storage::disk('public')->delete($pet->photo_path);
-        }
     }
 
     /**

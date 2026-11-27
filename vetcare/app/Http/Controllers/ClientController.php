@@ -22,7 +22,7 @@ class ClientController extends Controller
             ->search($request->input('search'))
             ->withCount('pets')
             ->orderBy('last_name')
-            ->paginate(15)
+            ->paginate(config('vetcare.per_page.clients'))
             ->withQueryString();
 
         return view('clients.index', compact('clients'));

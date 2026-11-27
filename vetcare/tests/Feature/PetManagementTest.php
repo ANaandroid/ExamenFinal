@@ -53,12 +53,31 @@ class PetManagementTest extends TestCase
         $this->actingAs($this->userWithRole(UserRole::Receptionist))
             ->post(route('pets.store'), $this->petData([
                 'client_id' => $owner->id,
-                'photo' => UploadedFile::fake()->image('toby.jpg'),
+                'photo' => UploadedFile::fake()->create('toby.jpg', 100, 'image/jpeg'),
             ]))
             ->assertRedirect();
 
         $pet = Pet::sole();
         $this->assertTrue($pet->client->is($owner));
+        Storage::disk('public')->assertExists($pet->photo_path);
+    }
+
+    public function test_replacing_photo_deletes_the_previous_one(): void
+    {
+        Storage::fake('public');
+        $owner = $this->clientUser();
+        $pet = $this->petOf($owner);
+        $pet->update(['photo_path' => UploadedFile::fake()->create('old.jpg', 10, 'image/jpeg')->store('pets', 'public')]);
+        $oldPhoto = $pet->photo_path;
+
+        $this->actingAs($owner)
+            ->put(route('pets.update', $pet), $this->petData([
+                'photo' => UploadedFile::fake()->create('new.jpg', 100, 'image/jpeg'),
+            ]))
+            ->assertRedirect();
+
+        $pet->refresh();
+        Storage::disk('public')->assertMissing($oldPhoto);
         Storage::disk('public')->assertExists($pet->photo_path);
     }
 

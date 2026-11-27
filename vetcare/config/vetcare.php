@@ -20,4 +20,11 @@ return [
         'staff' => 15,
         'client' => 30,
     ],
+
+    // Cantidad de registros por página en los listados.
+    'per_page' => [
+        'appointments' => 15,
+        'clients' => 15,
+        'pets' => 12,
+    ],
 ];

@@ -92,7 +92,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 61 pruebas automatizadas
+php artisan test     # 62 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -126,6 +126,8 @@ app/
     AppointmentScheduler.php       Disponibilidad: horarios libres y cruces (solo lectura)
     AppointmentBookingService.php  Reservar, reprogramar y cambiar estado (con transacción)
     ClientRegistrationService.php  Registro de clientes desde el portal
+    PetProfileService.php          Alta y edición de mascotas con su foto
+    ServiceCatalogService.php      Eliminar o desactivar servicios del catálogo
   Http/
     Controllers/     Delgados: autorizan, delegan y responden
     Requests/        Validación de cada formulario

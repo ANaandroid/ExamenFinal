@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\AppointmentStatus;
 use App\Http\Requests\AppointmentRequest;
 use App\Http\Requests\AvailableSlotsRequest;
+use App\Http\Requests\CalendarEventsRequest;
 use App\Http\Requests\UpdateAppointmentStatusRequest;
 use App\Http\Resources\CalendarEventResource;
 use App\Models\Appointment;
@@ -42,7 +43,7 @@ class AppointmentController extends Controller
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->enum('status', AppointmentStatus::class)))
             ->when(! $request->filled('date') && ! $showHistory, fn ($q) => $q->where('starts_at', '>=', today()))
             ->orderBy('starts_at', $showHistory ? 'desc' : 'asc')
-            ->paginate(15)
+            ->paginate(config('vetcare.per_page.appointments'))
             ->withQueryString();
 
         return view('appointments.index', [
@@ -60,22 +61,16 @@ class AppointmentController extends Controller
     }
 
     /** Eventos para FullCalendar (espera una lista simple, sin la clave "data"). */
-    public function events(Request $request): JsonResponse
+    public function events(CalendarEventsRequest $request): JsonResponse
     {
-        $range = $request->validate([
-            'start' => ['required', 'date'],
-            'end' => ['required', 'date', 'after:start'],
-            'veterinarian_id' => ['nullable', 'integer'],
-        ]);
-
         $appointments = Appointment::query()
             ->visibleTo($request->user())
             ->with(['pet', 'service', 'veterinarian.user'])
-            ->forVeterinarian((int) ($range['veterinarian_id'] ?? 0) ?: null)
+            ->forVeterinarian($request->veterinarianId())
             ->where('status', '!=', AppointmentStatus::Cancelled)
             ->whereBetween('starts_at', [
-                CarbonImmutable::parse($range['start'])->format('Y-m-d H:i:s'),
-                CarbonImmutable::parse($range['end'])->format('Y-m-d H:i:s'),
+                $request->start()->format('Y-m-d H:i:s'),
+                $request->end()->format('Y-m-d H:i:s'),
             ])
             ->get();
 
@@ -117,13 +112,18 @@ class AppointmentController extends Controller
             ->with('success', 'Cita reservada para el '.$appointment->starts_at->translatedFormat('l d \d\e F \a \l\a\s H:i').'.');
     }
 
-    public function show(Appointment $appointment): View
+    public function show(Request $request, Appointment $appointment): View
     {
         Gate::authorize('view', $appointment);
 
         $appointment->load(['pet.client', 'veterinarian.user', 'service', 'creator']);
 
-        return view('appointments.show', compact('appointment'));
+        // Estados a los que este usuario puede llevar la cita (botones de acción).
+        $transitions = collect(AppointmentStatus::cases())
+            ->filter(fn (AppointmentStatus $status) => $request->user()->can('changeStatus', [$appointment, $status]))
+            ->values();
+
+        return view('appointments.show', compact('appointment', 'transitions'));
     }
 
     public function edit(Request $request, Appointment $appointment): View

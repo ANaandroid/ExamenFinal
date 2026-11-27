@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ServiceRequest;
 use App\Models\Service;
+use App\Services\ServiceCatalogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -51,18 +52,13 @@ class ServiceController extends Controller
         return to_route('services.index')->with('success', 'Servicio actualizado.');
     }
 
-    public function destroy(Service $service): RedirectResponse
+    public function destroy(Service $service, ServiceCatalogService $catalog): RedirectResponse
     {
         Gate::authorize('delete', $service);
 
-        // Un servicio con citas no se borra (rompería el historial): se desactiva.
-        if ($service->appointments()->exists()) {
-            $service->update(['active' => false]);
-
+        if (! $catalog->remove($service)) {
             return back()->with('success', 'El servicio tiene citas registradas, así que se desactivó en lugar de eliminarse.');
         }
-
-        $service->delete();
 
         return to_route('services.index')->with('success', 'Servicio eliminado.');
     }

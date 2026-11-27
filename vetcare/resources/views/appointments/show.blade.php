@@ -74,11 +74,7 @@
         </x-card>
 
         <div class="space-y-6">
-            @php
-                $transitions = collect(AppointmentStatus::cases())
-                    ->filter(fn (AppointmentStatus $status) => auth()->user()->can('changeStatus', [$appointment, $status]));
-                $canCancel = $transitions->contains(AppointmentStatus::Cancelled);
-            @endphp
+            @php($canCancel = $transitions->contains(AppointmentStatus::Cancelled))
 
             @if ($transitions->isNotEmpty())
                 <x-card title="Acciones">
