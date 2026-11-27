@@ -14,9 +14,7 @@
         @stack('head')
     </head>
     <body class="font-sans antialiased bg-gray-100 text-gray-900 dark:bg-gray-950 dark:text-gray-100"
-          x-data="{ drawer: false, collapsed: false }"
-          x-init="try { collapsed = localStorage.getItem('vetcare-sidebar') === 'collapsed' } catch (e) {}
-                  $watch('collapsed', v => { try { localStorage.setItem('vetcare-sidebar', v ? 'collapsed' : 'expanded') } catch (e) {} })"
+          x-data="appShell"
           @keydown.escape.window="drawer = false">
 
         {{-- Fondo oscuro del cajón en el celular --}}
