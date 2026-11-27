@@ -2,7 +2,9 @@
     <x-slot name="title">Clientes</x-slot>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">Clientes</h2>
-        <x-link-button :href="route('clients.create')">+ Nuevo cliente</x-link-button>
+        @can('create', App\Models\Client::class)
+            <x-link-button :href="route('clients.create')">+ Nuevo cliente</x-link-button>
+        @endcan
     </x-slot>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -40,7 +42,9 @@
                                 <td class="px-6 py-3 text-center">{{ $client->pets_count }}</td>
                                 <td class="px-6 py-3 text-right whitespace-nowrap">
                                     <a href="{{ route('clients.show', $client) }}" class="text-indigo-600 hover:underline">Ver</a>
-                                    <a href="{{ route('clients.edit', $client) }}" class="ms-3 text-gray-600 hover:underline">Editar</a>
+                                    @can('update', $client)
+                                        <a href="{{ route('clients.edit', $client) }}" class="ms-3 text-gray-600 hover:underline">Editar</a>
+                                    @endcan
                                 </td>
                             </tr>
                         @empty

@@ -17,8 +17,8 @@ clientes, mascotas, historia clínica, vacunas y panel de control por rol.
 | Rol | Puede |
 |---|---|
 | **admin** | Todo, incluyendo servicios y precios, el personal y sus horarios, y eliminar citas |
-| **recepcionista** | Clientes, mascotas, agendar / reprogramar / cancelar citas |
-| **veterinario** | Ver su agenda, cambiar el estado de sus citas, ver clientes y mascotas |
+| **recepcionista** | Clientes (incluidos sus datos de contacto), mascotas, agendar / reprogramar / cancelar citas |
+| **veterinario** | Ver su agenda, cambiar el estado de sus citas, historia clínica y vacunas, editar los datos clínicos de las mascotas; ve a los clientes pero no edita sus datos de contacto |
 | **cliente** | Portal propio: registrar sus mascotas, reservar y cancelar sus citas |
 
 El registro público (`/register`) crea una cuenta de **cliente**. Si la recepción ya había
@@ -112,7 +112,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 99 pruebas automatizadas
+php artisan test     # 104 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -188,6 +188,8 @@ tests/
   - Las consultas usan Eloquent, así que no hay SQL armado a mano.
   - CSRF en todos los formularios; Blade escapa automáticamente lo que se muestra.
   - Contraseñas encriptadas y política de contraseñas más estricta en producción.
+  - Límite de peticiones en el inicio de sesión, el registro público y la consulta de horarios
+    (`config/vetcare.php` → `rate_limits`).
 - **Integridad de datos:**
   - Reservas dentro de una transacción con bloqueo del veterinario: dos personas no pueden tomar el mismo horario a la vez.
   - Se guarda el precio vigente al reservar.

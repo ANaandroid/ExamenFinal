@@ -23,6 +23,11 @@ class PetRequest extends FormRequest
             $this->merge(['client_id' => $user->client?->id]);
         }
 
+        // El veterinario edita los datos clínicos, pero no cambia al dueño.
+        if ($user->isVeterinarian() && ! $user->isFrontDesk() && $this->route('pet')) {
+            $this->merge(['client_id' => $this->route('pet')->client_id]);
+        }
+
         $this->merge([
             'sterilized' => $this->boolean('sterilized'),
             // Solo el personal puede marcar a una mascota como fallecida.

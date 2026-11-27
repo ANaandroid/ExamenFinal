@@ -1,7 +1,7 @@
 @csrf
 
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-    @if (auth()->user()->isStaff())
+    @if (auth()->user()->isFrontDesk() || (auth()->user()->isStaff() && ! $pet->exists))
         <div class="sm:col-span-2">
             <x-input-label for="client_id" value="Dueño *" />
             <x-select id="client_id" name="client_id" class="mt-1 block w-full" required>
@@ -12,7 +12,9 @@
                     </option>
                 @endforeach
             </x-select>
-            <p class="mt-1 text-xs text-gray-500">¿No está en la lista? <a href="{{ route('clients.create') }}" class="text-indigo-600 hover:underline">Registra primero al cliente</a>.</p>
+            @can('create', App\Models\Client::class)
+                <p class="mt-1 text-xs text-gray-500">¿No está en la lista? <a href="{{ route('clients.create') }}" class="text-indigo-600 hover:underline">Registra primero al cliente</a>.</p>
+            @endcan
             <x-input-error :messages="$errors->get('client_id')" class="mt-2" />
         </div>
     @endif

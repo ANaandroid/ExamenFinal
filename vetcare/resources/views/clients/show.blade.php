@@ -6,7 +6,9 @@
             <p class="text-sm text-gray-500">Cliente desde {{ $client->created_at->translatedFormat('F Y') }}</p>
         </div>
         <div class="flex gap-2">
-            <x-link-button variant="secondary" :href="route('clients.edit', $client)">Editar</x-link-button>
+            @can('update', $client)
+                <x-link-button variant="secondary" :href="route('clients.edit', $client)">Editar</x-link-button>
+            @endcan
             <x-link-button :href="route('pets.create', ['client_id' => $client->id])">+ Agregar mascota</x-link-button>
         </div>
     </x-slot>

@@ -3,8 +3,11 @@
 namespace App\Providers;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -23,6 +26,10 @@ class AppServiceProvider extends ServiceProvider
         // En desarrollo y pruebas, Eloquent avisa de consultas N+1, de atributos
         // inexistentes y de campos que no se pueden asignar masivamente.
         Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Límites de peticiones (config/vetcare.php → rate_limits).
+        RateLimiter::for('registration', fn (Request $request) => Limit::perMinute((int) config('vetcare.rate_limits.registration'))->by($request->ip()));
+        RateLimiter::for('available-slots', fn (Request $request) => Limit::perMinute((int) config('vetcare.rate_limits.available_slots'))->by($request->user()?->id ?: $request->ip()));
 
         // Contraseñas más seguras en producción.
         Password::defaults(fn () => $this->app->isProduction()

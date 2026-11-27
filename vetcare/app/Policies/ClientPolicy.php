@@ -6,7 +6,8 @@ use App\Models\Client;
 use App\Models\User;
 
 /**
- * Los clientes (dueños) solo los gestiona el personal de la clínica.
+ * El personal consulta a los clientes (dueños); sus datos de contacto solo
+ * los registran y modifican la recepción y el administrador.
  */
 class ClientPolicy
 {
@@ -22,12 +23,12 @@ class ClientPolicy
 
     public function create(User $user): bool
     {
-        return $user->isStaff();
+        return $user->isFrontDesk();
     }
 
     public function update(User $user, Client $client): bool
     {
-        return $user->isStaff();
+        return $user->isFrontDesk();
     }
 
     public function delete(User $user, Client $client): bool

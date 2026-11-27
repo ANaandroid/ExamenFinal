@@ -35,6 +35,12 @@ return [
         'desparasitacion' => 3,
     ],
 
+    // Límite de peticiones por minuto (protege contra abuso y registros masivos).
+    'rate_limits' => [
+        'registration' => 5,   // por IP
+        'available_slots' => 60, // por usuario
+    ],
+
     // Cantidad de registros por página en los listados.
     'per_page' => [
         'appointments' => 15,

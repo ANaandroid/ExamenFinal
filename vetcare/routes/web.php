@@ -27,7 +27,7 @@ Route::middleware('auth')->group(function () {
     Route::controller(AppointmentController::class)->prefix('citas')->name('appointments.')->group(function () {
         Route::get('/calendario', 'calendar')->name('calendar');
         Route::get('/eventos', 'events')->name('events');
-        Route::get('/horarios', 'slots')->name('slots');
+        Route::get('/horarios', 'slots')->middleware('throttle:available-slots')->name('slots');
         Route::patch('/{appointment}/estado', 'updateStatus')->name('status');
     });
 

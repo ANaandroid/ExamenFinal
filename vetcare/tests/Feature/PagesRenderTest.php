@@ -42,9 +42,7 @@ class PagesRenderTest extends TestCase
                 route('appointments.create'),
                 route('appointments.show', $appointment),
                 route('clients.index', ['search' => 'a']),
-                route('clients.create'),
                 route('clients.show', $pet->client),
-                route('clients.edit', $pet->client),
                 route('pets.index', ['species' => 'perro']),
                 route('pets.create'),
                 route('pets.show', $pet),
@@ -54,10 +52,28 @@ class PagesRenderTest extends TestCase
             }
         }
 
+        // Datos de contacto de los clientes: solo recepción y administrador.
+        foreach ([UserRole::Admin, UserRole::Receptionist] as $role) {
+            $this->actingAs($this->userWithRole($role));
+            $this->get(route('clients.create'))->assertOk();
+            $this->get(route('clients.edit', $pet->client))->assertOk();
+        }
+
+        $vet = User::where('email', 'vet@vetcare.test')->firstOrFail();
+
         $this->actingAs($this->userWithRole(UserRole::Admin));
-        $this->get(route('appointments.edit', $appointment))->assertOk();
-        $this->get(route('services.index'))->assertOk();
-        $this->get(route('services.create'))->assertOk();
+        foreach ([
+            route('appointments.edit', $appointment),
+            route('services.index'),
+            route('services.create'),
+            route('staff.index'),
+            route('staff.create'),
+            route('staff.edit', $vet),
+            route('staff.schedule.edit', $vet),
+            route('vaccinations.create', $pet),
+        ] as $url) {
+            $this->get($url)->assertOk();
+        }
     }
 
     public function test_client_portal_pages_render(): void
