@@ -9,6 +9,14 @@
 */
 
 return [
+    // Datos de la clínica que aparecen en las recetas y los correos.
+    'clinic' => [
+        'name' => env('VETCARE_CLINIC_NAME', env('APP_NAME', 'VetCare')),
+        'address' => env('VETCARE_CLINIC_ADDRESS', 'Av. Principal 123'),
+        'phone' => env('VETCARE_CLINIC_PHONE', '(01) 555-0000'),
+        'tax_id' => env('VETCARE_CLINIC_TAX_ID'), // RUC
+    ],
+
     // Símbolo de moneda que se muestra en precios y reportes (ej. "S/", "$", "Bs", "Q").
     'currency' => env('VETCARE_CURRENCY', 'S/'),
 

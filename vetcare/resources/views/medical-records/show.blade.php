@@ -27,6 +27,27 @@
             </dl>
         </x-card>
 
+        @if ($record->prescription)
+            <x-card title="Receta" class="lg:col-span-2 lg:order-last" :padding="false">
+                <x-slot name="actions">
+                    @can('view', $record->prescription)
+                        <x-link-button variant="secondary" :href="route('prescriptions.pdf', $record->prescription)">Descargar PDF</x-link-button>
+                    @endcan
+                </x-slot>
+                <ul class="divide-y divide-gray-100 text-sm">
+                    @foreach ($record->prescription->items as $item)
+                        <li class="px-6 py-3">
+                            <span class="font-medium">{{ $item->medication }}</span> — {{ $item->dose }}, {{ $item->frequency }}, {{ $item->duration }}
+                            @if ($item->notes) <span class="text-gray-500">({{ $item->notes }})</span> @endif
+                        </li>
+                    @endforeach
+                </ul>
+                @if ($record->prescription->instructions)
+                    <p class="whitespace-pre-line border-t border-gray-100 px-6 py-3 text-sm text-gray-600">{{ $record->prescription->instructions }}</p>
+                @endif
+            </x-card>
+        @endif
+
         <x-card title="Signos vitales">
             <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                 <div><dt class="text-gray-500">Peso</dt><dd class="font-medium">{{ $record->weight ? $record->weight.' kg' : '—' }}</dd></div>

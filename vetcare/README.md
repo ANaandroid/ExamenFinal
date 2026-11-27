@@ -9,7 +9,7 @@ clientes, mascotas, historia clínica, vacunas y panel de control por rol.
 - Laravel Breeze (login / registro) con Blade + Tailwind CSS + Alpine.js
 - Spatie Laravel Permission (roles)
 - FullCalendar (agenda)
-- DomPDF (recetas en PDF, próxima etapa)
+- DomPDF (recetas en PDF)
 - SQLite por defecto (se puede usar MySQL)
 
 ## Roles
@@ -37,6 +37,10 @@ verificación queda en `storage/logs/laravel.log` (`MAIL_MAILER=log`).
   la cita (motivo, síntomas, diagnóstico, tratamiento, peso, temperatura, frecuencia cardiaca y
   próxima visita); al guardarla la cita queda *atendida* y el peso pasa a la ficha de la mascota.
   El cliente solo lee la historia de sus mascotas.
+- **Recetas**: al registrar o editar la consulta se agregan medicamentos (dosis, frecuencia,
+  duración, notas) e indicaciones; se descargan en **PDF** (DomPDF) con los datos de la clínica
+  (`config/vetcare.php` → `clinic`), la mascota, el dueño y la firma del veterinario con su
+  colegiatura. La ven el personal y el dueño de la mascota.
 - **Carnet de vacunación**: el veterinario o el administrador registra vacunas y
   desparasitaciones; si no se indica la próxima dosis se calcula según el tipo
   (`config/vetcare.php` → `next_dose_months`: vacuna 12 meses, desparasitación 3) o se marca como
@@ -103,7 +107,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 83 pruebas automatizadas
+php artisan test     # 88 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -132,7 +136,7 @@ Vista Blade / JSON (Resource)
 ```
 app/
   Enums/             UserRole, AppointmentStatus, PetSpecies, PetSex, VaccinationType
-  Data/              AppointmentData (DTO: datos ya validados de una cita)
+  Data/              AppointmentData, PrescriptionData (DTO: datos ya validados)
   Services/
     AppointmentScheduler.php       Disponibilidad: horarios libres y cruces (solo lectura)
     AppointmentBookingService.php  Reservar, reprogramar y cambiar estado (con transacción)
@@ -145,7 +149,7 @@ app/
     Controllers/     Delgados: autorizan, delegan y responden
     Requests/        Validación de cada formulario
     Resources/       CalendarEventResource (formato JSON para FullCalendar)
-  Policies/          Permisos por modelo: Appointment, Client, MedicalRecord, Pet, Service, Vaccination
+  Policies/          Permisos por modelo: Appointment, Client, MedicalRecord, Pet, Prescription, Service, Vaccination
   Models/            Relaciones, casts a enums y scopes de consulta reutilizables
 config/vetcare.php   Reglas configurables (moneda, minutos por turno, alertas de vacunas)
 database/
@@ -190,8 +194,7 @@ tests/
 
 ## Próximas etapas
 
-1. Recetas en PDF
-2. Gestión de veterinarios y sus horarios desde el panel
-3. Notificaciones por correo (confirmación y recordatorio 24 h antes)
-4. Código QR por mascota
-5. Reportes con gráficos
+1. Gestión de veterinarios y sus horarios desde el panel
+2. Notificaciones por correo (confirmación y recordatorio 24 h antes)
+3. Código QR por mascota
+4. Reportes con gráficos

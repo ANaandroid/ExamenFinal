@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MedicalRecordController;
 use App\Http\Controllers\PetController;
+use App\Http\Controllers\PrescriptionPdfController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\VaccinationController;
@@ -38,6 +39,8 @@ Route::middleware('auth')->group(function () {
         ->parameters(['historia' => 'medicalRecord'])
         ->names('medical-records')
         ->only(['show', 'edit', 'update']);
+
+    Route::get('/recetas/{prescription}/pdf', PrescriptionPdfController::class)->name('prescriptions.pdf');
 
     Route::resource('citas', AppointmentController::class)
         ->parameters(['citas' => 'appointment'])

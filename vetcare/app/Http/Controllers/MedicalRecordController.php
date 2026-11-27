@@ -30,7 +30,7 @@ class MedicalRecordController extends Controller
     {
         Gate::authorize('create', [MedicalRecord::class, $appointment]);
 
-        $record = $this->records->recordConsultation($appointment, $request->validated());
+        $record = $this->records->recordConsultation($appointment, $request->consultationAttributes(), $request->prescription());
 
         return to_route('medical-records.show', $record)->with('success', 'Consulta registrada y cita marcada como atendida.');
     }
@@ -39,7 +39,7 @@ class MedicalRecordController extends Controller
     {
         Gate::authorize('view', $medicalRecord);
 
-        $medicalRecord->load(['pet.client', 'veterinarian.user', 'appointment.service']);
+        $medicalRecord->load(['pet.client', 'veterinarian.user', 'appointment.service', 'prescription.items']);
 
         return view('medical-records.show', ['record' => $medicalRecord]);
     }
@@ -48,7 +48,7 @@ class MedicalRecordController extends Controller
     {
         Gate::authorize('update', $medicalRecord);
 
-        $medicalRecord->load(['pet.client', 'veterinarian.user']);
+        $medicalRecord->load(['pet.client', 'veterinarian.user', 'prescription.items']);
 
         return view('medical-records.edit', ['record' => $medicalRecord]);
     }
@@ -57,7 +57,7 @@ class MedicalRecordController extends Controller
     {
         Gate::authorize('update', $medicalRecord);
 
-        $this->records->update($medicalRecord, $request->validated());
+        $this->records->update($medicalRecord, $request->consultationAttributes(), $request->prescription());
 
         return to_route('medical-records.show', $medicalRecord)->with('success', 'Consulta actualizada.');
     }

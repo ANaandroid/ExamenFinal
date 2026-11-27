@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Data\PrescriptionData;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -20,9 +21,25 @@ class MedicalRecordRequest extends FormRequest
 
     private const MAX_HEART_RATE = 400;
 
+    /** Medicamentos por receta. */
+    public const MAX_PRESCRIPTION_ITEMS = 15;
+
+    private const ITEM_FIELDS = ['medication', 'dose', 'frequency', 'duration', 'notes'];
+
     public function authorize(): bool
     {
         return true; // MedicalRecordPolicy en el controlador
+    }
+
+    protected function prepareForValidation(): void
+    {
+        // Las filas de la receta que se dejaron completamente vacías se descartan.
+        $items = collect($this->input('items', []))
+            ->filter(fn ($item) => is_array($item) && collect(self::ITEM_FIELDS)->contains(fn ($field) => filled($item[$field] ?? null)))
+            ->values()
+            ->all();
+
+        $this->merge(['items' => $items]);
     }
 
     /** @return array<string, mixed> */
@@ -38,7 +55,35 @@ class MedicalRecordRequest extends FormRequest
             'heart_rate' => ['nullable', 'integer', 'between:'.self::MIN_HEART_RATE.','.self::MAX_HEART_RATE],
             'observations' => ['nullable', 'string', 'max:5000'],
             'next_visit_date' => ['nullable', 'date', 'after:today'],
+            'prescription_instructions' => ['nullable', 'string', 'max:5000'],
+            'items' => ['array', 'max:'.self::MAX_PRESCRIPTION_ITEMS],
+            'items.*.medication' => ['required', 'string', 'max:150'],
+            'items.*.dose' => ['required', 'string', 'max:100'],
+            'items.*.frequency' => ['required', 'string', 'max:100'],
+            'items.*.duration' => ['required', 'string', 'max:100'],
+            'items.*.notes' => ['nullable', 'string', 'max:255'],
         ];
+    }
+
+    /**
+     * Datos de la consulta (sin la receta).
+     *
+     * @return array<string, mixed>
+     */
+    public function consultationAttributes(): array
+    {
+        return $this->safe()->except(['items', 'prescription_instructions']);
+    }
+
+    public function prescription(): PrescriptionData
+    {
+        return new PrescriptionData(
+            instructions: $this->validated('prescription_instructions'),
+            items: array_map(
+                fn (array $item) => [...array_fill_keys(self::ITEM_FIELDS, null), ...$item],
+                $this->validated('items', []),
+            ),
+        );
     }
 
     /** @return array<string, string> */
@@ -54,6 +99,12 @@ class MedicalRecordRequest extends FormRequest
             'heart_rate' => 'frecuencia cardiaca',
             'observations' => 'observaciones',
             'next_visit_date' => 'próxima visita',
+            'prescription_instructions' => 'indicaciones de la receta',
+            'items.*.medication' => 'medicamento',
+            'items.*.dose' => 'dosis',
+            'items.*.frequency' => 'frecuencia',
+            'items.*.duration' => 'duración',
+            'items.*.notes' => 'notas del medicamento',
         ];
     }
 }

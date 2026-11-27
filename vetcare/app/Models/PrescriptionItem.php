@@ -9,6 +9,7 @@ class PrescriptionItem extends Model
 {
     protected $fillable = ['prescription_id', 'medication', 'dose', 'frequency', 'duration', 'notes'];
 
+    /** @return BelongsTo<Prescription, $this> */
     public function prescription(): BelongsTo
     {
         return $this->belongsTo(Prescription::class);

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Data\PrescriptionData;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\MedicalRecord;
@@ -22,9 +23,9 @@ class MedicalRecordService
      *
      * @throws ValidationException si la cita ya tiene consulta o ya está cerrada
      */
-    public function recordConsultation(Appointment $appointment, array $attributes): MedicalRecord
+    public function recordConsultation(Appointment $appointment, array $attributes, ?PrescriptionData $prescription = null): MedicalRecord
     {
-        return DB::transaction(function () use ($appointment, $attributes) {
+        return DB::transaction(function () use ($appointment, $attributes, $prescription) {
             // Bloquea la cita para que un doble envío no cree dos consultas.
             $appointment = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
 
@@ -40,6 +41,7 @@ class MedicalRecordService
             ]);
 
             $this->syncPetWeight($record);
+            $this->syncPrescription($record, $prescription);
             $this->booking->changeStatus($appointment, AppointmentStatus::Completed);
 
             return $record;
@@ -47,14 +49,32 @@ class MedicalRecordService
     }
 
     /** @param  array<string, mixed>  $attributes */
-    public function update(MedicalRecord $record, array $attributes): MedicalRecord
+    public function update(MedicalRecord $record, array $attributes, ?PrescriptionData $prescription = null): MedicalRecord
     {
-        return DB::transaction(function () use ($record, $attributes) {
+        return DB::transaction(function () use ($record, $attributes, $prescription) {
             $record->update($attributes);
             $this->syncPetWeight($record);
+            $this->syncPrescription($record, $prescription);
 
             return $record;
         });
+    }
+
+    /**
+     * Guarda la receta tal como viene del formulario: si queda vacía se
+     * elimina; si no, se reemplazan sus medicamentos.
+     */
+    private function syncPrescription(MedicalRecord $record, ?PrescriptionData $data): void
+    {
+        if ($data === null || $data->isEmpty()) {
+            $record->prescription()->delete();
+
+            return;
+        }
+
+        $prescription = $record->prescription()->updateOrCreate([], ['instructions' => $data->instructions]);
+        $prescription->items()->delete();
+        $prescription->items()->createMany($data->items);
     }
 
     /** El peso medido en la consulta más reciente pasa a la ficha de la mascota. */
