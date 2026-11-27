@@ -1,12 +1,13 @@
 # VetCare — Sistema de gestión veterinaria
 
 Sistema web en **Laravel** para clínicas veterinarias: reservación de citas en línea,
-clientes, mascotas, historia clínica, vacunas y panel de control por rol.
+clientes y mascotas, historia clínica (SOAP) con adjuntos y recetas en PDF, vacunas, inventario,
+caja y facturación interna, sala de espera, reportes y portal del cliente, con permisos por rol.
 
 ## Tecnologías
 
 - Laravel 13 · PHP 8.3+
-- Laravel Breeze (login / registro) con Blade + Tailwind CSS + Alpine.js
+- Laravel Breeze (login / registro) con Blade + Tailwind CSS + Alpine.js; iconos Heroicons (inline, sin paquete)
 - Spatie Laravel Permission (roles)
 - FullCalendar (agenda), Chart.js (gráficos) y qrcode (códigos QR, en el navegador)
 - DomPDF (recetas en PDF)
@@ -26,8 +27,16 @@ registrado a esa persona con el mismo correo, la ficha se vincula **cuando verif
 (así nadie accede a mascotas ajenas solo por conocer un correo). En desarrollo el correo de
 verificación queda en `storage/logs/laravel.log` (`MAIL_MAILER=log`).
 
-## Módulos implementados (etapa 1)
+## Módulos implementados
 
+- **Interfaz**: panel administrativo con **menú lateral** agrupado por secciones (Atención,
+  Pacientes, Gestión y Configuración) que se contrae en escritorio y se abre como cajón en el
+  celular; cada enlace se muestra según la Policy del usuario (`App\Support\Navigation`) y el
+  cliente ve un menú reducido. Incluye **modo oscuro** (botón en la barra superior; la preferencia
+  se guarda en el navegador y se respeta `prefers-color-scheme`), migas de pan, avisos flotantes,
+  pantallas vacías con una acción, tablas con desplazamiento en el celular y gráficos y calendario
+  adaptados al modo oscuro. Componentes Blade reutilizables en `resources/views/components`
+  (`x-card`, `x-icon`, `x-breadcrumbs`, `x-toasts`, `x-empty-state`, `x-theme-toggle`…).
 - **Citas**: calendario semanal/mensual por veterinario, horarios disponibles en tiempo real
   según el horario de atención y la duración del servicio, validación para que no se crucen
   citas, estados (pendiente, confirmada, atendida, cancelada, no asistió).
@@ -92,8 +101,8 @@ verificación queda en `storage/logs/laravel.log` (`MAIL_MAILER=log`).
   de aparecer en los recordatorios.
 - **Panel** del personal (citas de hoy, ingresos del mes, vacunas por vencer) y
   **portal del cliente** (próximas citas, recordatorio de vacunas, mis mascotas).
-- Base de datos lista para **historia clínica**, **vacunas** y **recetas**.
-- Pruebas automatizadas de reservas, permisos y pantallas.
+- Pruebas automatizadas de reservas, permisos, caja, inventario, correos y todas las pantallas
+  por rol.
 
 ## Instalación
 
@@ -180,7 +189,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 175 pruebas automatizadas
+php artisan test     # 179 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -230,23 +239,24 @@ app/
     WaitingRoomService.php         Tablero del día, llegada e inicio de consulta
     Messaging/WhatsAppLinkBuilder.php  Enlaces wa.me y normalización de teléfonos
   Contracts/         TaxDocumentGateway (punto de conexión con SUNAT; hoy NullTaxDocumentGateway)
-  Support/           Money (montos en céntimos, sin errores de redondeo)
+  Support/           Money (montos en céntimos, sin errores de redondeo) y Navigation (menú lateral por Policy)
   Http/
     Controllers/     Delgados: autorizan, delegan y responden
     Requests/        Validación de cada formulario
     Resources/       CalendarEventResource (formato JSON para FullCalendar)
   Policies/          Permisos por modelo: Appointment, CashSession, Charge, Client, Invoice, MedicalRecord, MedicalRecordAttachment, Pet, Product, Prescription, Service, User, Vaccination
   Models/            Relaciones, casts a enums y scopes de consulta reutilizables
-config/vetcare.php   Reglas configurables (moneda, minutos por turno, alertas de vacunas)
+config/vetcare.php   Reglas configurables (clínica, moneda, turnos, alertas, recordatorios, caja, WhatsApp, etc.)
 database/
   migrations/        Tablas del sistema
   factories/         Datos falsos para pruebas
   seeders/           Roles y datos de demostración
 resources/views/     Vistas Blade y componentes reutilizables
-resources/js/calendar.js   Agenda con FullCalendar
+resources/js/        calendar.js (agenda), reports.js y weight-chart.js (Chart.js), chart-theme.js
+                     (colores de los gráficos según el modo), pet-qr.js (QR) y theme.js (modo oscuro)
 tests/
-  Feature/           Pruebas de reservas, permisos, clientes, mascotas, servicios y pantallas
-  Unit/              Pruebas de reglas puras (enums)
+  Feature/           Pruebas de reservas, permisos, historia clínica, caja, inventario, correos y pantallas
+  Unit/              Pruebas de reglas puras (enums, servicios sin pantalla)
 ```
 
 ## Buenas prácticas aplicadas

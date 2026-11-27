@@ -6,6 +6,7 @@ use App\Enums\AppointmentStatus;
 use App\Enums\UserRole;
 use App\Enums\WaitingRoomColumn;
 use App\Models\Appointment;
+use App\Models\Pet;
 use App\Models\User;
 use App\Models\Veterinarian;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -110,8 +111,13 @@ class WaitingRoomTest extends TestCase
 
     public function test_veterinarian_sees_own_patients_by_default_and_clients_cannot_access(): void
     {
-        $mine = $this->today('10:00');
-        $other = Appointment::factory()->for($this->veterinarian())->create(['starts_at' => '2030-03-20 10:00', 'ends_at' => '2030-03-20 10:30']);
+        // Nombres fijos: con nombres al azar, dos mascotas podían llamarse igual y la prueba fallaba sola.
+        $mine = $this->today('10:00', ['pet_id' => Pet::factory()->create(['name' => 'MascotaPropia'])->id]);
+        $other = Appointment::factory()->for($this->veterinarian())->create([
+            'pet_id' => Pet::factory()->create(['name' => 'MascotaAjena'])->id,
+            'starts_at' => '2030-03-20 10:00',
+            'ends_at' => '2030-03-20 10:30',
+        ]);
 
         $this->actingAs($this->vet->user)
             ->get(route('waiting-room.index'))
