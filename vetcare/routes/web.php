@@ -4,6 +4,7 @@ use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MedicalRecordController;
 use App\Http\Controllers\PetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServiceController;
@@ -25,6 +26,17 @@ Route::middleware('auth')->group(function () {
         Route::get('/horarios', 'slots')->name('slots');
         Route::patch('/{appointment}/estado', 'updateStatus')->name('status');
     });
+
+    // Historia clínica: la consulta se registra desde la cita que se atiende.
+    Route::controller(MedicalRecordController::class)->name('medical-records.')->group(function () {
+        Route::get('/citas/{appointment}/consulta', 'create')->name('create');
+        Route::post('/citas/{appointment}/consulta', 'store')->name('store');
+    });
+
+    Route::resource('historia', MedicalRecordController::class)
+        ->parameters(['historia' => 'medicalRecord'])
+        ->names('medical-records')
+        ->only(['show', 'edit', 'update']);
 
     Route::resource('citas', AppointmentController::class)
         ->parameters(['citas' => 'appointment'])

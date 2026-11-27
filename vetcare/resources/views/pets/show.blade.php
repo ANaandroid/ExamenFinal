@@ -100,7 +100,7 @@
                     @forelse ($pet->medicalRecords as $record)
                         <li class="px-6 py-4">
                             <div class="flex justify-between text-sm">
-                                <span class="font-semibold text-gray-800">{{ $record->reason }}</span>
+                                <a href="{{ route('medical-records.show', $record) }}" class="font-semibold text-indigo-600 hover:underline">{{ $record->reason }}</a>
                                 <span class="text-gray-500">{{ $record->visit_date->format('d/m/Y') }} · {{ $record->veterinarian->name }}</span>
                             </div>
                             @if ($record->diagnosis)

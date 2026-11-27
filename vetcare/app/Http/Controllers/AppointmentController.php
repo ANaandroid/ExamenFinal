@@ -9,6 +9,7 @@ use App\Http\Requests\CalendarEventsRequest;
 use App\Http\Requests\UpdateAppointmentStatusRequest;
 use App\Http\Resources\CalendarEventResource;
 use App\Models\Appointment;
+use App\Models\MedicalRecord;
 use App\Models\Pet;
 use App\Models\Service;
 use App\Models\Veterinarian;
@@ -116,14 +117,18 @@ class AppointmentController extends Controller
     {
         Gate::authorize('view', $appointment);
 
-        $appointment->load(['pet.client', 'veterinarian.user', 'service', 'creator']);
+        $appointment->load(['pet.client', 'veterinarian.user', 'service', 'creator', 'medicalRecord']);
+
+        $canRecordConsultation = $request->user()->can('create', [MedicalRecord::class, $appointment]);
 
         // Estados a los que este usuario puede llevar la cita (botones de acción).
+        // Quien registra la consulta marca la cita como atendida desde ese formulario.
         $transitions = collect(AppointmentStatus::cases())
             ->filter(fn (AppointmentStatus $status) => $request->user()->can('changeStatus', [$appointment, $status]))
+            ->reject(fn (AppointmentStatus $status) => $canRecordConsultation && $status === AppointmentStatus::Completed)
             ->values();
 
-        return view('appointments.show', compact('appointment', 'transitions'));
+        return view('appointments.show', compact('appointment', 'transitions', 'canRecordConsultation'));
     }
 
     public function edit(Request $request, Appointment $appointment): View

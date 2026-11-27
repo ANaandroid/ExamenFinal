@@ -76,6 +76,18 @@
         <div class="space-y-6">
             @php($canCancel = $transitions->contains(AppointmentStatus::Cancelled))
 
+            @if ($canRecordConsultation || $appointment->medicalRecord)
+                <x-card title="Consulta">
+                    @if ($appointment->medicalRecord)
+                        <p class="text-sm text-gray-600">Diagnóstico: {{ $appointment->medicalRecord->diagnosis ?: '—' }}</p>
+                        <a href="{{ route('medical-records.show', $appointment->medicalRecord) }}" class="mt-2 inline-block text-sm font-semibold text-indigo-600 hover:underline">Ver consulta</a>
+                    @else
+                        <x-link-button :href="route('medical-records.create', $appointment)" class="w-full justify-center">Registrar consulta</x-link-button>
+                        <p class="mt-2 text-xs text-gray-500">Al guardarla, la cita quedará como atendida.</p>
+                    @endif
+                </x-card>
+            @endif
+
             @if ($transitions->isNotEmpty())
                 <x-card title="Acciones">
                     <div class="space-y-2" x-data="{ cancelling: false }">

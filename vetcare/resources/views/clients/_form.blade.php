@@ -24,7 +24,7 @@
     <div>
         <x-input-label for="email" value="Correo electrónico" />
         <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $client->email)" />
-        <p class="mt-1 text-xs text-gray-500">Si el cliente luego crea su cuenta con este correo, se vinculará automáticamente.</p>
+        <p class="mt-1 text-xs text-gray-500">Si el cliente luego crea su cuenta con este correo, se vinculará al verificarlo.</p>
         <x-input-error :messages="$errors->get('email')" class="mt-2" />
     </div>
     <div>

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Database\Factories\MedicalRecordFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -11,6 +13,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 class MedicalRecord extends Model
 {
+    /** @use HasFactory<MedicalRecordFactory> */
+    use HasFactory;
+
     protected $fillable = [
         'pet_id', 'veterinarian_id', 'appointment_id', 'visit_date', 'reason', 'symptoms',
         'diagnosis', 'treatment', 'weight', 'temperature', 'heart_rate', 'observations',
@@ -44,6 +49,11 @@ class MedicalRecord extends Model
     public function appointment(): BelongsTo
     {
         return $this->belongsTo(Appointment::class);
+    }
+
+    public function isAuthoredBy(User $user): bool
+    {
+        return $this->veterinarian?->user_id === $user->id;
     }
 
     /** @return HasOne<Prescription, $this> */
