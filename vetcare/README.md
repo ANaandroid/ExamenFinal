@@ -46,6 +46,11 @@ verificación queda en `storage/logs/laravel.log` (`MAIL_MAILER=log`).
   agenda) y horario semanal con varios bloques por día que no se cruzan. Un usuario desactivado no
   puede iniciar sesión (y si estaba conectado, se cierra su sesión). No se puede desactivar uno
   mismo ni dejar a la clínica sin administrador activo.
+- **Notificaciones por correo** (Laravel Notifications, en cola y después de confirmar la
+  transacción) al dueño de la mascota: cita reservada, reprogramada o cancelada; recordatorio
+  24 h antes de la cita y aviso de vacuna por vencer (`config/vetcare.php` → `reminders`). Los dos
+  recordatorios son comandos programados (`routes/console.php`) que no se envían dos veces
+  (`reminder_sent_at`).
 - **Carnet de vacunación**: el veterinario o el administrador registra vacunas y
   desparasitaciones; si no se indica la próxima dosis se calcula según el tipo
   (`config/vetcare.php` → `next_dose_months`: vacuna 12 meses, desparasitación 3) o se marca como
@@ -76,6 +81,16 @@ php artisan serve
 ```
 
 Abre <http://localhost:8000>.
+
+Los correos se envían en cola y los recordatorios con el programador de Laravel. En desarrollo:
+
+```bash
+php artisan queue:work      # procesa los correos (en local quedan en storage/logs/laravel.log)
+php artisan schedule:work   # ejecuta los recordatorios programados
+```
+
+En el servidor: un *worker* de colas (Supervisor) y el cron
+`* * * * * php /ruta/a/vetcare/artisan schedule:run`.
 
 ### Usar MySQL en lugar de SQLite
 
@@ -112,7 +127,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 104 pruebas automatizadas
+php artisan test     # 111 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -203,6 +218,5 @@ tests/
 
 ## Próximas etapas
 
-1. Notificaciones por correo (confirmación y recordatorio 24 h antes)
-2. Código QR por mascota
-3. Reportes con gráficos
+1. Código QR por mascota
+2. Reportes con gráficos

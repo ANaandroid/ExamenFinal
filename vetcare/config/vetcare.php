@@ -35,6 +35,12 @@ return [
         'desparasitacion' => 3,
     ],
 
+    // Recordatorios por correo (comandos programados en routes/console.php).
+    'reminders' => [
+        'appointment_hours_before' => 24,
+        'vaccination_days_before' => 7,
+    ],
+
     // Límite de peticiones por minuto (protege contra abuso y registros masivos).
     'rate_limits' => [
         'registration' => 5,   // por IP

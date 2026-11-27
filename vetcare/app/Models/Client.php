@@ -11,15 +11,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Notifications\Notifiable;
 
 /**
  * Dueño de una o varias mascotas. Puede tener (o no) una cuenta de usuario
- * para entrar al portal del cliente.
+ * para entrar al portal del cliente. Recibe los avisos por correo en su
+ * campo "email" (tenga o no cuenta).
  */
 class Client extends Model
 {
     /** @use HasFactory<ClientFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, Notifiable, SoftDeletes;
 
     protected $fillable = [
         'user_id', 'first_name', 'last_name', 'document_number',

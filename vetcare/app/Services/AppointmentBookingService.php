@@ -8,6 +8,10 @@ use App\Models\Appointment;
 use App\Models\Service;
 use App\Models\User;
 use App\Models\Veterinarian;
+use App\Notifications\AppointmentBooked;
+use App\Notifications\AppointmentCancelled;
+use App\Notifications\AppointmentRescheduled;
+use App\Notifications\ClientMailNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -28,11 +32,15 @@ class AppointmentBookingService
         return DB::transaction(function () use ($data, $bookedBy) {
             $service = $this->ensureSlotIsAvailable($data);
 
-            return Appointment::create([
+            $appointment = Appointment::create([
                 ...$this->attributes($data, $service),
                 'created_by' => $bookedBy->id,
                 'status' => $bookedBy->isStaff() ? AppointmentStatus::Confirmed : AppointmentStatus::Pending,
             ]);
+
+            $this->notifyOwner($appointment, new AppointmentBooked($appointment));
+
+            return $appointment;
         });
     }
 
@@ -43,8 +51,15 @@ class AppointmentBookingService
     {
         return DB::transaction(function () use ($appointment, $data) {
             $service = $this->ensureSlotIsAvailable($data, $appointment->id);
+            $previousStartsAt = $appointment->starts_at;
 
             $appointment->update($this->attributes($data, $service));
+
+            if (! $appointment->starts_at->equalTo($previousStartsAt)) {
+                // El recordatorio se vuelve a enviar para la nueva fecha.
+                $appointment->update(['reminder_sent_at' => null]);
+                $this->notifyOwner($appointment, new AppointmentRescheduled($appointment, $previousStartsAt));
+            }
 
             return $appointment;
         });
@@ -65,6 +80,18 @@ class AppointmentBookingService
             'status' => $status,
             'cancellation_reason' => $status === AppointmentStatus::Cancelled ? $cancellationReason : null,
         ]);
+
+        if ($status === AppointmentStatus::Cancelled) {
+            $this->notifyOwner($appointment, new AppointmentCancelled($appointment));
+        }
+    }
+
+    /** Avisa al dueño de la mascota (en cola, después de confirmar la transacción). */
+    private function notifyOwner(Appointment $appointment, ClientMailNotification $notification): void
+    {
+        $appointment->loadMissing(['pet.client', 'service', 'veterinarian.user']);
+
+        $appointment->pet?->client?->notify($notification);
     }
 
     /**

@@ -39,7 +39,14 @@ class VaccinationService
         return DB::transaction(function () use ($vaccination, $attributes, $finalDose) {
             $previous = $vaccination->only(['pet_id', 'type', 'name']);
 
-            $vaccination->update($this->withNextDose($attributes, $finalDose));
+            $vaccination->fill($this->withNextDose($attributes, $finalDose));
+
+            // Si cambió la fecha de la próxima dosis, el aviso se vuelve a enviar.
+            if ($vaccination->isDirty('next_dose_at')) {
+                $vaccination->reminder_sent_at = null;
+            }
+
+            $vaccination->save();
 
             $this->refreshSupersededDoses($vaccination);
             $this->refreshSupersededDoses(new Vaccination($previous)); // por si cambió el nombre
