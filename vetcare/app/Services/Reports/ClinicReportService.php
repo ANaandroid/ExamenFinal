@@ -7,6 +7,8 @@ use App\Enums\AppointmentStatus;
 use App\Enums\PetSpecies;
 use App\Enums\ReportType;
 use App\Models\Appointment;
+use App\Models\InvoiceItem;
+use App\Models\Payment;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Facades\DB;
 
@@ -31,26 +33,26 @@ class ClinicReportService
     }
 
     /**
-     * Ingresos de las citas atendidas por mes (incluye meses sin ingresos).
+     * Ingresos COBRADOS por mes (pagos menos devoluciones), incluye meses sin ingresos.
      *
      * @return list<array{0: string, 1: float, 2: int}>
      */
     public function incomeByMonth(DateRange $range): array
     {
-        $month = $this->monthExpression('starts_at');
+        $month = $this->monthExpression('created_at');
 
-        $totals = Appointment::query()
-            ->where('status', AppointmentStatus::Completed)
-            ->whereBetween('starts_at', $range->bounds())
-            ->selectRaw("{$month} as month, SUM(price) as total, COUNT(*) as appointments")
+        $totals = Payment::query()
+            ->whereBetween('created_at', $range->bounds())
+            ->selectRaw("{$month} as month, SUM(amount) as total, SUM(CASE WHEN amount > 0 THEN 1 ELSE 0 END) as payments")
             ->groupByRaw($month)
+            ->toBase()
             ->get()
             ->keyBy('month');
 
         $rows = [];
         foreach (CarbonPeriod::create($range->from->startOfMonth(), '1 month', $range->to) as $date) {
             $key = $date->format('Y-m');
-            $rows[] = [$key, round((float) ($totals[$key]->total ?? 0), 2), (int) ($totals[$key]->appointments ?? 0)];
+            $rows[] = [$key, round((float) ($totals[$key]->total ?? 0), 2), (int) ($totals[$key]->payments ?? 0)];
         }
 
         return $rows;
@@ -72,20 +74,37 @@ class ClinicReportService
         );
     }
 
-    /** @return list<array{0: string, 1: int, 2: float}> */
+    /**
+     * Servicios con más citas y lo facturado por ellos (comprobantes no anulados).
+     *
+     * @return list<array{0: string, 1: int, 2: float}>
+     */
     public function topServices(DateRange $range): array
     {
-        return Appointment::query()
+        $services = Appointment::query()
             ->join('services', 'services.id', '=', 'appointments.service_id')
             ->whereIn('appointments.status', AppointmentStatus::blocking())
             ->whereBetween('appointments.starts_at', $range->bounds())
-            ->selectRaw('services.name, COUNT(*) as total, SUM(CASE WHEN appointments.status = ? THEN appointments.price ELSE 0 END) as income', [AppointmentStatus::Completed->value])
+            ->selectRaw('services.id, services.name, COUNT(*) as total')
             ->groupBy('services.id', 'services.name')
             ->orderByDesc('total')
             ->limit((int) config('vetcare.reports.top_services'))
             ->toBase()
-            ->get()
-            ->map(fn ($row) => [$row->name, (int) $row->total, round((float) $row->income, 2)])
+            ->get();
+
+        $billed = InvoiceItem::query()
+            ->join('charges', 'charges.id', '=', 'invoice_items.charge_id')
+            ->join('invoices', 'invoices.id', '=', 'invoice_items.invoice_id')
+            ->whereNull('invoices.voided_at')
+            ->whereBetween('invoices.issued_at', $range->bounds())
+            ->whereIn('charges.service_id', $services->pluck('id'))
+            ->selectRaw('charges.service_id, SUM(invoice_items.total) as income')
+            ->groupBy('charges.service_id')
+            ->toBase()
+            ->pluck('income', 'service_id');
+
+        return $services
+            ->map(fn ($row) => [$row->name, (int) $row->total, round((float) ($billed[$row->id] ?? 0), 2)])
             ->all();
     }
 

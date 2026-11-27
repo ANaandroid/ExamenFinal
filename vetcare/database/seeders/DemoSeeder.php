@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\Vaccination;
 use App\Models\Veterinarian;
 use App\Services\AppointmentScheduler;
+use App\Services\Billing\ChargeService;
 use App\Services\Inventory\StockService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Seeder;
@@ -47,6 +48,10 @@ class DemoSeeder extends Seeder
         $this->seedPastAppointments($vets, $services, $pets);
         $this->seedVaccinations($vets, $pets);
         $this->seedInventory();
+
+        // Cobro automático: las citas ya atendidas quedan como cargos pendientes.
+        Appointment::query()->where('status', AppointmentStatus::Completed)->with(['pet', 'service'])->get()
+            ->each(fn (Appointment $appointment) => app(ChargeService::class)->chargeAppointment($appointment));
     }
 
     /** Productos con stock inicial; uno queda bajo el mínimo y un lote por vencer. */

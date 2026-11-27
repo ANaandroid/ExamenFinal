@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\Client;
+use App\Models\Payment;
 use App\Models\Pet;
 use App\Models\Product;
 use App\Models\ProductBatch;
@@ -42,10 +43,10 @@ class DashboardController extends Controller
             'pending' => Appointment::query()->where('status', AppointmentStatus::Pending)->where('starts_at', '>=', now())->count(),
             'clients' => Client::count(),
             'pets' => Pet::count(),
-            'month_income' => Appointment::query()
-                ->where('status', AppointmentStatus::Completed)
-                ->whereBetween('starts_at', [now()->startOfMonth(), now()->endOfMonth()])
-                ->sum('price'),
+            // Ingresos cobrados (pagos menos devoluciones) del mes.
+            'month_income' => Payment::query()
+                ->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])
+                ->sum('amount'),
         ];
 
         $alertDays = (int) config('vetcare.vaccine_alert_days.staff');

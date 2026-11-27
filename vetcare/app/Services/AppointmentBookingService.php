@@ -12,6 +12,7 @@ use App\Notifications\AppointmentBooked;
 use App\Notifications\AppointmentCancelled;
 use App\Notifications\AppointmentRescheduled;
 use App\Notifications\ClientMailNotification;
+use App\Services\Billing\ChargeService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -20,7 +21,10 @@ use Illuminate\Validation\ValidationException;
  */
 class AppointmentBookingService
 {
-    public function __construct(private readonly AppointmentScheduler $scheduler) {}
+    public function __construct(
+        private readonly AppointmentScheduler $scheduler,
+        private readonly ChargeService $charges,
+    ) {}
 
     /**
      * Reserva una cita. El personal la deja confirmada; el cliente, pendiente.
@@ -76,10 +80,17 @@ class AppointmentBookingService
             ]);
         }
 
-        $appointment->update([
-            'status' => $status,
-            'cancellation_reason' => $status === AppointmentStatus::Cancelled ? $cancellationReason : null,
-        ]);
+        DB::transaction(function () use ($appointment, $status, $cancellationReason) {
+            $appointment->update([
+                'status' => $status,
+                'cancellation_reason' => $status === AppointmentStatus::Cancelled ? $cancellationReason : null,
+            ]);
+
+            // Cobro automático: la cita atendida genera su cargo pendiente.
+            if ($status === AppointmentStatus::Completed) {
+                $this->charges->chargeAppointment($appointment);
+            }
+        });
 
         if ($status === AppointmentStatus::Cancelled) {
             $this->notifyOwner($appointment, new AppointmentCancelled($appointment));

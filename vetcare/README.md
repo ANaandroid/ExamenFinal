@@ -69,6 +69,15 @@ verificación queda en `storage/logs/laravel.log` (`MAIL_MAILER=log`).
   Alertas de stock bajo y de lotes por vencer en el panel. Una vacunación puede indicar el producto
   y lote usado: descuenta 1 unidad, y borrarla la devuelve. Todo cambio de stock pasa por
   `StockService`; cada consumo descuenta **una sola vez** (índice único por origen del movimiento).
+- **Caja y facturación interna** (sin SUNAT): *cobro automático* — al atender una cita se genera
+  su cargo pendiente con el precio congelado, y la vacuna aplicada con producto genera el suyo; la
+  recepción agrega productos usados o vendidos y agrupa los cargos del cliente en un **comprobante
+  interno** con numeración correlativa (serie en `config/vetcare.php` → `billing`), descuento y
+  pagos parciales o totales (efectivo, tarjeta, transferencia, Yape/Plin). Comprobante en PDF.
+  **Venta de mostrador** sin cita. **Caja diaria** con apertura y cierre (efectivo esperado vs.
+  contado). **Anular** (solo admin) devuelve el dinero en la caja abierta, devuelve el stock de lo
+  vendido y deja rastro: nada se borra. Los reportes y el panel usan los **ingresos cobrados**.
+  La facturación electrónica se conectará implementando `App\Contracts\TaxDocumentGateway`.
 - **Carnet de vacunación**: el veterinario o el administrador registra vacunas y
   desparasitaciones; si no se indica la próxima dosis se calcula según el tipo
   (`config/vetcare.php` → `next_dose_months`: vacuna 12 meses, desparasitación 3) o se marca como
@@ -164,7 +173,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 143 pruebas automatizadas
+php artisan test     # 155 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -192,7 +201,7 @@ Vista Blade / JSON (Resource)
 
 ```
 app/
-  Enums/             UserRole, AppointmentStatus, PetSpecies, PetSex, VaccinationType, SoapSection, ReportType, ProductType, StockMovementType
+  Enums/             UserRole, AppointmentStatus, PetSpecies, PetSex, VaccinationType, SoapSection, ReportType, ProductType, StockMovementType, PaymentMethod, InvoiceStatus
   Data/              AppointmentData, PrescriptionData (DTO: datos ya validados)
   Services/
     AppointmentScheduler.php       Disponibilidad: horarios libres y cruces (solo lectura)
@@ -207,11 +216,17 @@ app/
     VeterinarianScheduleService.php  Horario semanal de cada veterinario
     Reports/ClinicReportService.php  Agregaciones de los reportes (en SQL)
     Inventory/StockService.php     Único punto que cambia el stock (consumo idempotente)
+    Billing/ChargeService.php      Cargos pendientes (cobro automático, productos vendidos)
+    Billing/InvoiceService.php     Comprobantes: emitir, venta de mostrador y anular
+    Billing/PaymentService.php     Pagos parciales o totales en la caja abierta
+    Billing/CashRegisterService.php  Apertura y cierre de caja
+  Contracts/         TaxDocumentGateway (punto de conexión con SUNAT; hoy NullTaxDocumentGateway)
+  Support/           Money (montos en céntimos, sin errores de redondeo)
   Http/
     Controllers/     Delgados: autorizan, delegan y responden
     Requests/        Validación de cada formulario
     Resources/       CalendarEventResource (formato JSON para FullCalendar)
-  Policies/          Permisos por modelo: Appointment, Client, MedicalRecord, MedicalRecordAttachment, Pet, Product, Prescription, Service, User, Vaccination
+  Policies/          Permisos por modelo: Appointment, CashSession, Charge, Client, Invoice, MedicalRecord, MedicalRecordAttachment, Pet, Product, Prescription, Service, User, Vaccination
   Models/            Relaciones, casts a enums y scopes de consulta reutilizables
 config/vetcare.php   Reglas configurables (moneda, minutos por turno, alertas de vacunas)
 database/

@@ -1,11 +1,16 @@
 <?php
 
 use App\Http\Controllers\AppointmentController;
+use App\Http\Controllers\CashSessionController;
+use App\Http\Controllers\ChargeController;
 use App\Http\Controllers\ClientController;
+use App\Http\Controllers\CounterSaleController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\MedicalRecordAttachmentController;
 use App\Http\Controllers\MedicalRecordController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PetController;
 use App\Http\Controllers\PrescriptionPdfController;
 use App\Http\Controllers\ProductController;
@@ -87,6 +92,30 @@ Route::middleware('auth')->group(function () {
         ->parameters(['servicios' => 'service'])
         ->names('services')
         ->except('show');
+
+    // Caja y facturación interna.
+    Route::get('/cobros', [ChargeController::class, 'index'])->name('charges.index');
+    Route::get('/cobros/clientes/{client}', [ChargeController::class, 'show'])->name('charges.client');
+    Route::post('/cobros/clientes/{client}', [ChargeController::class, 'store'])->name('charges.store');
+    Route::delete('/cobros/{charge}', [ChargeController::class, 'destroy'])->name('charges.destroy');
+
+    Route::get('/venta-mostrador', [CounterSaleController::class, 'create'])->name('counter-sale.create');
+    Route::post('/venta-mostrador', [CounterSaleController::class, 'store'])->name('counter-sale.store');
+
+    Route::controller(InvoiceController::class)->prefix('comprobantes')->name('invoices.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{invoice}', 'show')->name('show');
+        Route::get('/{invoice}/pdf', 'pdf')->name('pdf');
+        Route::patch('/{invoice}/anular', 'void')->name('void');
+    });
+    Route::post('/comprobantes/{invoice}/pagos', [PaymentController::class, 'store'])->name('invoices.payments.store');
+
+    Route::controller(CashSessionController::class)->prefix('caja')->name('cash.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('open');
+        Route::patch('/{session}/cierre', 'close')->name('close');
+    });
 
     Route::resource('inventario', ProductController::class)
         ->parameters(['inventario' => 'product'])

@@ -73,6 +73,14 @@ return [
         'pets' => 12,
         'products' => 20,
         'movements' => 20,
+        'invoices' => 20,
+        'cash_sessions' => 10,
+    ],
+
+    // Caja y comprobantes internos (no son comprobantes electrónicos de SUNAT).
+    'billing' => [
+        'series' => env('VETCARE_INVOICE_SERIES', 'T001'),
+        'walk_in_customer' => 'Cliente varios',
     ],
 
     // Inventario: aviso de lotes por vencer.

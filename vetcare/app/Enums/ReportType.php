@@ -15,7 +15,7 @@ enum ReportType: string
     public function label(): string
     {
         return match ($this) {
-            self::Income => 'Ingresos por mes',
+            self::Income => 'Ingresos cobrados por mes',
             self::AppointmentsByStatus => 'Citas por estado',
             self::TopServices => 'Servicios más pedidos',
             self::Species => 'Especies atendidas',
@@ -26,9 +26,9 @@ enum ReportType: string
     public function headers(): array
     {
         return match ($this) {
-            self::Income => ['Mes', 'Ingresos', 'Citas atendidas'],
+            self::Income => ['Mes', 'Ingresos cobrados', 'Pagos'],
             self::AppointmentsByStatus => ['Estado', 'Citas'],
-            self::TopServices => ['Servicio', 'Citas', 'Ingresos'],
+            self::TopServices => ['Servicio', 'Citas', 'Facturado'],
             self::Species => ['Especie', 'Mascotas atendidas'],
         };
     }

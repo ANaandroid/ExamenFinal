@@ -28,6 +28,12 @@ class Client extends Model
         'phone', 'email', 'address', 'notes',
     ];
 
+    /** @return HasMany<Charge, $this> */
+    public function charges(): HasMany
+    {
+        return $this->hasMany(Charge::class);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {

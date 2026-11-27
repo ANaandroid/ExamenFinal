@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductBatch;
 use App\Models\User;
 use App\Models\Vaccination;
+use App\Services\Billing\ChargeService;
 use App\Services\Inventory\StockService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -22,7 +23,10 @@ class VaccinationService
     /** Unidades del producto que se descuentan por cada dosis aplicada. */
     private const UNITS_PER_DOSE = 1;
 
-    public function __construct(private readonly StockService $stock) {}
+    public function __construct(
+        private readonly StockService $stock,
+        private readonly ChargeService $charges,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $attributes  datos validados (next_dose_at null = calcular)
@@ -46,6 +50,7 @@ class VaccinationService
             // La dosis aplicada sale del inventario (una sola vez por vacunación).
             if ($product !== null) {
                 $this->stock->consume($vaccination, $product, self::UNITS_PER_DOSE, "Aplicada a {$pet->name}", $appliedBy, $batch);
+                $this->charges->chargeVaccination($vaccination, $appliedBy); // se cobra sin volver a descontar
             }
 
             $this->refreshSupersededDoses($vaccination);
@@ -81,7 +86,8 @@ class VaccinationService
         DB::transaction(function () use ($vaccination, $deletedBy) {
             $vaccination->delete();
 
-            // Si había descontado stock, la dosis vuelve al inventario.
+            // Si había descontado stock, la dosis vuelve al inventario; su cargo, si no se cobró, se quita.
+            $this->charges->removeForVaccination($vaccination);
             $this->stock->restore($vaccination, 'Vacunación eliminada del carnet', $deletedBy);
 
             // Si era la última dosis, la anterior vuelve a contar para los recordatorios.

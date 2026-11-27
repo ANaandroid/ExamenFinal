@@ -75,6 +75,10 @@ class PagesRenderTest extends TestCase
             route('staff.schedule.edit', $vet),
             route('vaccinations.create', $pet),
             route('products.create'),
+            route('cash.index'),
+            route('charges.index'),
+            route('counter-sale.create'),
+            route('invoices.index'),
             route('products.edit', Product::firstOrFail()),
         ] as $url) {
             $this->get($url)->assertOk();

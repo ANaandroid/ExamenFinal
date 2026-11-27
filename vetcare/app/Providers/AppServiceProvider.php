@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Contracts\TaxDocumentGateway;
 use App\Models\User;
+use App\Services\Billing\NullTaxDocumentGateway;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -17,7 +19,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Facturación electrónica: hoy solo comprobantes internos (ver App\Contracts\TaxDocumentGateway).
+        $this->app->bind(TaxDocumentGateway::class, NullTaxDocumentGateway::class);
     }
 
     public function boot(): void

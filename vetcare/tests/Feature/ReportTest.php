@@ -3,11 +3,19 @@
 namespace Tests\Feature;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\PaymentMethod;
 use App\Enums\PetSpecies;
 use App\Enums\UserRole;
 use App\Models\Appointment;
+use App\Models\Invoice;
 use App\Models\Pet;
 use App\Models\Service;
+use App\Models\User;
+use App\Services\Billing\CashRegisterService;
+use App\Services\Billing\ChargeService;
+use App\Services\Billing\InvoiceService;
+use App\Services\Billing\PaymentService;
+use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesClinicData;
 use Tests\TestCase;
@@ -16,11 +24,11 @@ class ReportTest extends TestCase
 {
     use CreatesClinicData, RefreshDatabase;
 
+    private ?User $cashier = null;
+
     protected function setUp(): void
     {
         parent::setUp();
-
-        $this->travelTo('2030-06-15 10:00');
 
         $bath = Service::factory()->create(['name' => 'Baño']);
         $consult = Service::factory()->create(['name' => 'Consulta']);
@@ -31,11 +39,31 @@ class ReportTest extends TestCase
             ->for($service)->for($pet)->status($status)
             ->create(['starts_at' => $at, 'ends_at' => $at, 'price' => $price]);
 
-        $make('2030-04-10 10:00', $consult, $dog, AppointmentStatus::Completed, 80);
-        $make('2030-04-20 10:00', $consult, $cat, AppointmentStatus::Completed, 70);
-        $make('2030-06-01 10:00', $bath, $dog, AppointmentStatus::Completed, 40);
+        $this->bill($make('2030-04-10 10:00', $consult, $dog, AppointmentStatus::Completed, 80));
+        $this->bill($make('2030-04-20 10:00', $consult, $cat, AppointmentStatus::Completed, 70));
+        $this->bill($make('2030-06-01 10:00', $bath, $dog, AppointmentStatus::Completed, 40));
         $make('2030-06-02 10:00', $bath, $dog, AppointmentStatus::Cancelled, 40);
-        $make('2029-01-01 10:00', $consult, $dog, AppointmentStatus::Completed, 999); // fuera del rango
+        $this->bill($make('2029-01-01 10:00', $consult, $dog, AppointmentStatus::Completed, 999)); // fuera del rango
+
+        // Un cobro anulado no cuenta como ingreso.
+        $voided = $this->bill($make('2030-06-03 10:00', $bath, $cat, AppointmentStatus::Completed, 40));
+        app(InvoiceService::class)->void($voided, 'Error de cobro', $this->cashier);
+
+        $this->travelTo('2030-06-15 10:00');
+    }
+
+    /** Cobra la cita completa el mismo día de la atención (cargo → comprobante → pago). */
+    private function bill(Appointment $appointment): Invoice
+    {
+        $this->travelTo($appointment->starts_at);
+        $this->cashier ??= $this->userWithRole(UserRole::Receptionist);
+        app(CashRegisterService::class)->current() ?? app(CashRegisterService::class)->open(0, $this->cashier);
+
+        $charge = app(ChargeService::class)->chargeAppointment($appointment);
+        $invoice = app(InvoiceService::class)->issueFromCharges($appointment->pet->client, [$charge->id], 0, $this->cashier);
+        app(PaymentService::class)->register($invoice, PaymentMethod::Cash, Money::toCents($invoice->total), $this->cashier);
+
+        return $invoice;
     }
 
     public function test_only_admin_sees_reports(): void
@@ -46,7 +74,7 @@ class ReportTest extends TestCase
         $this->actingAs($this->userWithRole(UserRole::Admin))
             ->get(route('reports.index'))
             ->assertOk()
-            ->assertSee('Ingresos por mes')
+            ->assertSee('Ingresos cobrados por mes')
             ->assertViewHas('reports', function ($reports) {
                 $income = collect($reports['ingresos'])->keyBy(0);
 
@@ -65,11 +93,12 @@ class ReportTest extends TestCase
             ->assertViewHas('reports', function ($reports) {
                 $status = collect($reports['citas-por-estado'])->pluck(1, 0);
 
-                return $reports['ingresos'] === [['2030-06', 40.0, 1]]
-                    && $status['Atendida'] === 1
+                // Junio: 40 cobrados; el comprobante anulado suma +40 y −40 (pagos: 2, neto 40).
+                return $reports['ingresos'] === [['2030-06', 40.0, 2]]
+                    && $status['Atendida'] === 2
                     && $status['Cancelada'] === 1
-                    && $reports['servicios'] === [['Baño', 1, 40.0]] // la cancelada no cuenta
-                    && $reports['especies'] === [['Perro', 1]];
+                    && $reports['servicios'] === [['Baño', 2, 40.0]] // la cancelada no cuenta; lo anulado no se factura
+                    && collect($reports['especies'])->pluck(1, 0)->all() === ['Perro' => 1, 'Gato' => 1];
             });
     }
 
@@ -96,9 +125,9 @@ class ReportTest extends TestCase
         $csv = $response->streamedContent();
 
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
-        $this->assertStringContainsString("Servicio,Citas,Ingresos\n", $csv);
+        $this->assertStringContainsString("Servicio,Citas,Facturado\n", $csv);
         $this->assertStringContainsString("Consulta,2,150\n", $csv);
-        $this->assertStringContainsString("Baño,1,40\n", $csv);
+        $this->assertStringContainsString("Baño,2,40\n", $csv);
     }
 
     public function test_unknown_report_returns_404(): void
