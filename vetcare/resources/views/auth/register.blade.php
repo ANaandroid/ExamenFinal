@@ -1,4 +1,8 @@
 <x-guest-layout>
+    <x-slot name="title">Crear cuenta</x-slot>
+    <h2 class="mb-1 text-2xl font-bold">Crea tu cuenta</h2>
+    <p class="mb-6 text-sm text-gray-500 dark:text-gray-400">Reserva citas y sigue la salud de tus mascotas.</p>
+
     <form method="POST" action="{{ route('register') }}">
         @csrf
 
@@ -52,7 +56,7 @@
         </div>
 
         <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}">
+            <a class="underline text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}">
                 {{ __('Already registered?') }}
             </a>
 

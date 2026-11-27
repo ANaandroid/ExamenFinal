@@ -44,7 +44,11 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="px-6 py-10 text-center text-gray-500">No hay servicios.</td></tr>
+                            <tr><td colspan="6">
+                                <x-empty-state icon="tag" title="Aún no hay servicios" message="Crea los servicios con su precio y duración para poder reservar citas.">
+                                    <x-link-button :href="route('services.create')"><x-icon name="plus" class="h-4 w-4" /> Nuevo servicio</x-link-button>
+                                </x-empty-state>
+                            </td></tr>
                         @endforelse
                     </tbody>
                 </table>

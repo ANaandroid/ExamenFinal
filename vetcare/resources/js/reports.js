@@ -1,4 +1,4 @@
-import Chart from 'chart.js/auto';
+import { createChart } from './chart-theme';
 
 /**
  * Gráficos de la pantalla de reportes. Cada <canvas data-chart="..."> lee sus
@@ -39,6 +39,6 @@ if (dataElement) {
 
     document.querySelectorAll('canvas[data-chart]').forEach((canvas) => {
         const key = canvas.dataset.chart;
-        new Chart(canvas, configs[key](data.reports[key]));
+        createChart(canvas, configs[key](data.reports[key]));
     });
 }

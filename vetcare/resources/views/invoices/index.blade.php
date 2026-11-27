@@ -35,7 +35,11 @@
                                 <td class="px-6 py-3"><span class="rounded-full px-2 py-0.5 text-xs {{ $status->badgeClasses() }}">{{ $status->label() }}</span></td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="px-6 py-10 text-center text-gray-500">Aún no hay comprobantes.</td></tr>
+                            <tr><td colspan="5">
+                                <x-empty-state icon="banknotes" title="Aún no hay comprobantes" message="Emite uno desde las cuentas por cobrar o con una venta de mostrador.">
+                                    <x-link-button :href="route('charges.index')">Ver cuentas por cobrar</x-link-button>
+                                </x-empty-state>
+                            </td></tr>
                         @endforelse
                     </tbody>
                 </table>

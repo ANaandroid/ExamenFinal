@@ -25,11 +25,11 @@ enum AppointmentStatus: string
     public function badgeClasses(): string
     {
         return match ($this) {
-            self::Pending => 'bg-yellow-100 text-yellow-800',
-            self::Confirmed => 'bg-blue-100 text-blue-800',
-            self::Completed => 'bg-green-100 text-green-800',
-            self::Cancelled => 'bg-red-100 text-red-800',
-            self::NoShow => 'bg-gray-100 text-gray-800',
+            self::Pending => 'bg-yellow-100 text-yellow-800 dark:bg-yellow-500/15 dark:text-yellow-300',
+            self::Confirmed => 'bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300',
+            self::Completed => 'bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300',
+            self::Cancelled => 'bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300',
+            self::NoShow => 'bg-gray-100 text-gray-800 dark:bg-gray-500/20 dark:text-gray-300',
         };
     }
 

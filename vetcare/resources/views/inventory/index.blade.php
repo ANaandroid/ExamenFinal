@@ -49,7 +49,13 @@
                                 <td class="px-6 py-3 text-right"><a href="{{ route('products.show', $product) }}" class="text-indigo-600 hover:underline">Ver</a></td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="px-6 py-10 text-center text-gray-500">No hay productos.</td></tr>
+                            <tr><td colspan="5">
+                                <x-empty-state icon="archive" title="No hay productos" message="Registra medicamentos, vacunas e insumos para controlar su stock.">
+                                    @can('create', App\Models\Product::class)
+                                        <x-link-button :href="route('products.create')"><x-icon name="plus" class="h-4 w-4" /> Nuevo producto</x-link-button>
+                                    @endcan
+                                </x-empty-state>
+                            </td></tr>
                         @endforelse
                     </tbody>
                 </table>

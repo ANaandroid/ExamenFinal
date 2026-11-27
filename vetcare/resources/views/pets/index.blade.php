@@ -26,7 +26,11 @@
                     @endunless
                 </div>
             @empty
-                <p class="col-span-full rounded-lg bg-white p-10 text-center text-gray-500 shadow-sm">No se encontraron mascotas.</p>
+                <x-card class="col-span-full">
+                    <x-empty-state icon="heart" title="No se encontraron mascotas" :message="auth()->user()->isClient() ? 'Registra a tu mascota para reservar citas y ver su carnet.' : 'Prueba con otro filtro o registra una mascota.'">
+                        <x-link-button :href="route('pets.create')"><x-icon name="plus" class="h-4 w-4" /> Registrar mascota</x-link-button>
+                    </x-empty-state>
+                </x-card>
             @endforelse
         </div>
 

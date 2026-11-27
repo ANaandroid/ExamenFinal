@@ -48,7 +48,13 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="px-6 py-10 text-center text-gray-500">No se encontraron clientes.</td></tr>
+                            <tr><td colspan="5">
+                                <x-empty-state icon="users" title="No se encontraron clientes" :message="request('search') ? 'Prueba con otro nombre, documento o teléfono.' : 'Registra al primer dueño para agregar sus mascotas.'">
+                                    @can('create', App\Models\Client::class)
+                                        <x-link-button :href="route('clients.create')"><x-icon name="plus" class="h-4 w-4" /> Nuevo cliente</x-link-button>
+                                    @endcan
+                                </x-empty-state>
+                            </td></tr>
                         @endforelse
                     </tbody>
                 </table>

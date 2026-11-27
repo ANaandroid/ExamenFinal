@@ -84,7 +84,13 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="px-6 py-10 text-center text-gray-500">No hay citas con estos filtros.</td></tr>
+                            <tr><td colspan="6">
+                                <x-empty-state icon="calendar" title="No hay citas con estos filtros" message="Cambia la fecha o el estado, o reserva una nueva cita.">
+                                    @can('create', App\Models\Appointment::class)
+                                        <x-link-button :href="route('appointments.create')"><x-icon name="plus" class="h-4 w-4" /> Reservar cita</x-link-button>
+                                    @endcan
+                                </x-empty-state>
+                            </td></tr>
                         @endforelse
                     </tbody>
                 </table>

@@ -4,5 +4,72 @@
 
 [x-cloak] { display: none !important; }
 
-/* FullCalendar: enlaces de eventos sin subrayado */
+/*
+|--------------------------------------------------------------------------
+| Modo oscuro para las utilidades de las pantallas
+|--------------------------------------------------------------------------
+| Los componentes (x-card, botones, inputs, menú...) traen sus variantes
+| "dark:". Esta capa traduce, en un solo lugar, los colores neutros que usan
+| las vistas (fondos, textos, bordes y separadores) para no repetir "dark:"
+| en cada pantalla.
+*/
+@layer utilities {
+    .dark .bg-white { background-color: theme('colors.gray.900'); }
+    .dark .bg-gray-50 { background-color: theme('colors.gray.800' / 60%); }
+    .dark .bg-gray-100 { background-color: theme('colors.gray.800'); }
+    .dark .hover\:bg-gray-50:hover { background-color: theme('colors.gray.800'); }
+    .dark .hover\:bg-gray-100:hover { background-color: theme('colors.gray.800'); }
+
+    .dark .text-gray-900,
+    .dark .text-gray-800 { color: theme('colors.gray.100'); }
+    .dark .text-gray-700 { color: theme('colors.gray.200'); }
+    .dark .text-gray-600 { color: theme('colors.gray.300'); }
+    .dark .text-gray-500 { color: theme('colors.gray.400'); }
+
+    .dark .border-gray-100,
+    .dark .border-gray-200 { border-color: theme('colors.gray.800'); }
+    .dark .border-gray-300 { border-color: theme('colors.gray.700'); }
+    .dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+    .dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) { border-color: theme('colors.gray.800'); }
+    .dark .ring-gray-100 { --tw-ring-color: theme('colors.gray.800'); }
+
+    /* Avisos y etiquetas de color: fondos tenues y texto claro. */
+    .dark .bg-red-50 { background-color: rgb(127 29 29 / 0.25); }
+    .dark .bg-amber-50,
+    .dark .bg-yellow-50 { background-color: rgb(120 53 15 / 0.25); }
+    .dark .bg-green-50,
+    .dark .bg-emerald-50 { background-color: rgb(6 78 59 / 0.25); }
+    .dark .bg-indigo-50 { background-color: rgb(99 102 241 / 0.12); }
+    .dark .border-red-200,
+    .dark .border-amber-200,
+    .dark .border-green-200,
+    .dark .border-indigo-200 { border-color: rgb(255 255 255 / 0.1); }
+    .dark .text-red-800, .dark .text-red-700 { color: theme('colors.red.300'); }
+    .dark .text-amber-900, .dark .text-yellow-800 { color: theme('colors.amber.200'); }
+    .dark .text-green-800, .dark .text-emerald-800 { color: theme('colors.emerald.300'); }
+    .dark .text-indigo-900, .dark .text-indigo-700 { color: theme('colors.indigo.300'); }
+    .dark .text-indigo-600 { color: theme('colors.indigo.400'); }
+}
+
+/* Tablas: en el celular se desplazan horizontalmente dentro de su tarjeta. */
+.overflow-x-auto { -webkit-overflow-scrolling: touch; }
+
+/* FullCalendar: enlaces de eventos sin subrayado y colores del tema. */
 .fc a { text-decoration: none; }
+.dark .fc {
+    --fc-border-color: theme('colors.gray.800');
+    --fc-page-bg-color: theme('colors.gray.900');
+    --fc-neutral-bg-color: theme('colors.gray.800');
+    --fc-list-event-hover-bg-color: theme('colors.gray.800');
+    --fc-today-bg-color: rgb(99 102 241 / 0.15);
+    --fc-button-bg-color: theme('colors.gray.800');
+    --fc-button-border-color: theme('colors.gray.700');
+    --fc-button-hover-bg-color: theme('colors.gray.700');
+    --fc-button-active-bg-color: theme('colors.indigo.600');
+    color: theme('colors.gray.200');
+}
+.dark .fc .fc-col-header-cell-cushion,
+.dark .fc .fc-daygrid-day-number,
+.dark .fc .fc-timegrid-slot-label-cushion,
+.dark .fc .fc-list-day-text,
+.dark .fc .fc-list-day-side-text { color: theme('colors.gray.300'); }

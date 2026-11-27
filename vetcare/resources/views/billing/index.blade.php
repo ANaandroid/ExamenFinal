@@ -17,7 +17,11 @@
                         </a>
                     </li>
                 @empty
-                    <li class="px-6 py-10 text-center text-gray-500">No hay cargos pendientes. Las citas atendidas generan su cargo automáticamente.</li>
+                    <li>
+                        <x-empty-state icon="check-circle" title="No hay cargos pendientes" message="Las citas atendidas generan su cargo automáticamente.">
+                            <x-link-button variant="secondary" :href="route('counter-sale.create')">Venta de mostrador</x-link-button>
+                        </x-empty-state>
+                    </li>
                 @endforelse
             </ul>
         </x-card>

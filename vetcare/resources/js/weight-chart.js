@@ -1,4 +1,4 @@
-import Chart from 'chart.js/auto';
+import { createChart } from './chart-theme';
 
 /**
  * Curva de peso de la mascota. Lee los puntos de data-points del canvas:
@@ -9,7 +9,7 @@ const canvas = document.getElementById('weight-chart');
 if (canvas) {
     const points = JSON.parse(canvas.dataset.points);
 
-    new Chart(canvas, {
+    createChart(canvas, {
         type: 'line',
         data: {
             labels: points.map((p) => p.date),
