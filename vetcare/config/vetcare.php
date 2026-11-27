@@ -38,6 +38,15 @@ return [
         'desparasitacion' => 3,
     ],
 
+    // Adjuntos de la consulta: disco PRIVADO (nunca "public"), tipos y tamaño máximo.
+    'attachments' => [
+        'disk' => env('VETCARE_ATTACHMENTS_DISK', 'local'),
+        'directory' => 'medical-records',
+        'mimes' => ['pdf', 'jpg', 'jpeg', 'png'],
+        'max_kb' => (int) env('VETCARE_ATTACHMENT_MAX_KB', 10240), // 10 MB
+        'max_files' => 10, // por envío
+    ],
+
     // Recordatorios por correo (comandos programados en routes/console.php).
     'reminders' => [
         'appointment_hours_before' => 24,

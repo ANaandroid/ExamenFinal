@@ -6,6 +6,7 @@ use Database\Factories\MedicalRecordFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
@@ -28,6 +29,14 @@ class MedicalRecord extends Model
         // P: plan (la receta está en Prescription)
         'treatment', 'observations', 'next_visit_date',
     ];
+
+    protected static function booted(): void
+    {
+        // Uno por uno, para que cada adjunto borre su archivo del disco.
+        static::deleting(function (MedicalRecord $record) {
+            $record->attachments()->get()->each->delete();
+        });
+    }
 
     protected function casts(): array
     {
@@ -61,6 +70,12 @@ class MedicalRecord extends Model
     public function isAuthoredBy(User $user): bool
     {
         return $this->veterinarian?->user_id === $user->id;
+    }
+
+    /** @return HasMany<MedicalRecordAttachment, $this> */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(MedicalRecordAttachment::class)->orderBy('id')->chaperone();
     }
 
     /** @return HasOne<Prescription, $this> */

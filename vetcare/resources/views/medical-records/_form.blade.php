@@ -111,6 +111,20 @@
 </div>
 
     </fieldset>
+
+    <fieldset class="rounded-md border border-gray-200 p-4">
+        <legend class="px-1 text-sm font-semibold text-indigo-700">Adjuntos <span class="font-normal text-gray-500">— radiografías, análisis, fotos</span></legend>
+        <input type="file" name="attachments[]" multiple accept=".{{ implode(',.', config('vetcare.attachments.mimes')) }}"
+               class="block w-full text-sm text-gray-600 file:me-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-indigo-700">
+        <p class="mt-1 text-xs text-gray-500">
+            {{ strtoupper(implode(', ', config('vetcare.attachments.mimes'))) }} · máximo {{ Illuminate\Support\Number::fileSize(config('vetcare.attachments.max_kb') * 1024) }} por archivo.
+            @if ($record->exists) Los archivos ya adjuntos se gestionan desde el detalle de la consulta. @endif
+        </p>
+        <x-input-error :messages="$errors->get('attachments')" class="mt-2" />
+        @foreach ($errors->get('attachments.*') as $messages)
+            <x-input-error :messages="$messages" class="mt-2" />
+        @endforeach
+    </fieldset>
 </div>
 
 <div class="mt-6 flex justify-end gap-2">

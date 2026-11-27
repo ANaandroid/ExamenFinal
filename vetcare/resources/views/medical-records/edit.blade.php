@@ -8,7 +8,7 @@
 
     <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         <x-card>
-            <form method="POST" action="{{ route('medical-records.update', $record) }}">
+            <form method="POST" enctype="multipart/form-data" action="{{ route('medical-records.update', $record) }}">
                 @method('PUT')
                 @include('medical-records._form', ['submitLabel' => 'Guardar cambios'])
             </form>

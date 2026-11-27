@@ -15,7 +15,7 @@
         @endif
         <x-card>
             <p class="mb-4 text-sm text-gray-500">Al guardar, la cita quedará marcada como <strong>atendida</strong>.</p>
-            <form method="POST" action="{{ route('medical-records.store', $appointment) }}">
+            <form method="POST" enctype="multipart/form-data" action="{{ route('medical-records.store', $appointment) }}">
                 @include('medical-records._form', ['submitLabel' => 'Guardar consulta'])
             </form>
         </x-card>

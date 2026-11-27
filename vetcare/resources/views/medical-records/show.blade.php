@@ -14,6 +14,13 @@
             @can('update', $record)
                 <x-link-button :href="route('medical-records.edit', $record)">Editar</x-link-button>
             @endcan
+            @can('delete', $record)
+                <form method="POST" action="{{ route('medical-records.destroy', $record) }}" onsubmit="return confirm('¿Eliminar esta consulta y sus archivos?')">
+                    @csrf
+                    @method('DELETE')
+                    <x-danger-button>Eliminar</x-danger-button>
+                </form>
+            @endcan
         </div>
     </x-slot>
 
@@ -69,6 +76,38 @@
                 @endif
             </x-card>
         @endif
+
+        <x-card title="Adjuntos" class="lg:col-span-2 lg:order-last" :padding="false">
+            <ul class="divide-y divide-gray-100 text-sm">
+                @forelse ($record->attachments as $attachment)
+                    <li class="flex items-center justify-between gap-3 px-6 py-3">
+                        <a href="{{ route('attachments.show', $attachment) }}" target="_blank" rel="noopener" class="truncate text-indigo-600 hover:underline">
+                            {{ $attachment->isImage() ? '🖼' : '📄' }} {{ $attachment->original_name }}
+                        </a>
+                        <span class="flex shrink-0 items-center gap-3 text-xs text-gray-500">
+                            {{ $attachment->humanSize() }}
+                            @can('delete', $attachment)
+                                <form method="POST" action="{{ route('attachments.destroy', $attachment) }}" onsubmit="return confirm('¿Eliminar este archivo?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="text-red-600 hover:underline">Eliminar</button>
+                                </form>
+                            @endcan
+                        </span>
+                    </li>
+                @empty
+                    <li class="px-6 py-4 text-gray-500">Sin archivos adjuntos.</li>
+                @endforelse
+            </ul>
+            @can('update', $record)
+                <form method="POST" action="{{ route('attachments.store', $record) }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3 border-t border-gray-100 px-6 py-3">
+                    @csrf
+                    <input type="file" name="attachments[]" multiple required accept=".{{ implode(',.', config('vetcare.attachments.mimes')) }}" class="text-sm">
+                    <x-secondary-button type="submit">Adjuntar</x-secondary-button>
+                    <x-input-error :messages="array_merge($errors->get('attachments'), ...array_values($errors->get('attachments.*')))" class="w-full" />
+                </form>
+            @endcan
+        </x-card>
 
         <x-card title="Datos de la visita">
             <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">

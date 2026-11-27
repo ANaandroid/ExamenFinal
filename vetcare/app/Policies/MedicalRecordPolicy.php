@@ -30,4 +30,10 @@ class MedicalRecordPolicy
     {
         return $user->isAdmin() || $record->isAuthoredBy($user);
     }
+
+    /** Borrar la consulta (y sus adjuntos): solo el administrador. */
+    public function delete(User $user, MedicalRecord $record): bool
+    {
+        return $user->isAdmin();
+    }
 }

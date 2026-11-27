@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Data\PrescriptionData;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 
 /**
  * Datos de la consulta que el veterinario registra en la historia clínica.
@@ -64,6 +65,8 @@ class MedicalRecordRequest extends FormRequest
             'items.*.frequency' => ['required', 'string', 'max:100'],
             'items.*.duration' => ['required', 'string', 'max:100'],
             'items.*.notes' => ['nullable', 'string', 'max:255'],
+            'attachments' => ['array', 'max:'.config('vetcare.attachments.max_files')],
+            'attachments.*' => MedicalRecordAttachmentRequest::fileRules(),
         ];
     }
 
@@ -74,7 +77,13 @@ class MedicalRecordRequest extends FormRequest
      */
     public function consultationAttributes(): array
     {
-        return $this->safe()->except(['items', 'prescription_instructions']);
+        return $this->safe()->except(['items', 'prescription_instructions', 'attachments']);
+    }
+
+    /** @return list<UploadedFile> */
+    public function attachments(): array
+    {
+        return array_values($this->file('attachments', []));
     }
 
     public function prescription(): PrescriptionData
@@ -109,6 +118,7 @@ class MedicalRecordRequest extends FormRequest
             'items.*.frequency' => 'frecuencia',
             'items.*.duration' => 'duración',
             'items.*.notes' => 'notas del medicamento',
+            'attachments.*' => 'archivo',
         ];
     }
 }

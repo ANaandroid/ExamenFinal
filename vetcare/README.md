@@ -38,6 +38,10 @@ verificación queda en `storage/logs/laravel.log` (`MAIL_MAILER=log`).
   **O**bjetivo (peso, temperatura, frecuencia cardiaca, examen físico), **E**valuación (diagnóstico)
   y **P**lan (tratamiento, receta, próxima visita) — ver `App\Enums\SoapSection`; al guardarla la cita queda *atendida* y el peso pasa a la ficha de la mascota.
   El cliente solo lee la historia de sus mascotas.
+- **Adjuntos de la consulta**: radiografías, análisis y fotos (PDF, JPG, PNG; tamaño máximo en
+  `config/vetcare.php` → `attachments`). Se guardan en un **disco privado** con nombre aleatorio y
+  solo se descargan por una ruta protegida por Policy (personal o dueño de la mascota). Borrar el
+  adjunto o la consulta (solo admin) borra también el archivo.
 - **Recetas**: al registrar o editar la consulta se agregan medicamentos (dosis, frecuencia,
   duración, notas) e indicaciones; se descargan en **PDF** (DomPDF) con los datos de la clínica
   (`config/vetcare.php` → `clinic`), la mascota, el dueño y la firma del veterinario con su
@@ -153,7 +157,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 127 pruebas automatizadas
+php artisan test     # 133 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -190,6 +194,7 @@ app/
     PetProfileService.php          Alta y edición de mascotas con su foto
     ServiceCatalogService.php      Eliminar o desactivar servicios del catálogo
     MedicalRecordService.php       Registrar la consulta (y cerrar la cita) y corregirla
+    MedicalRecordAttachmentService.php  Adjuntos de la consulta en el disco privado
     VaccinationService.php         Dosis del carnet y cálculo de la próxima
     StaffService.php               Altas, roles y desactivación del personal
     VeterinarianScheduleService.php  Horario semanal de cada veterinario
@@ -198,7 +203,7 @@ app/
     Controllers/     Delgados: autorizan, delegan y responden
     Requests/        Validación de cada formulario
     Resources/       CalendarEventResource (formato JSON para FullCalendar)
-  Policies/          Permisos por modelo: Appointment, Client, MedicalRecord, Pet, Prescription, Service, User, Vaccination
+  Policies/          Permisos por modelo: Appointment, Client, MedicalRecord, MedicalRecordAttachment, Pet, Prescription, Service, User, Vaccination
   Models/            Relaciones, casts a enums y scopes de consulta reutilizables
 config/vetcare.php   Reglas configurables (moneda, minutos por turno, alertas de vacunas)
 database/

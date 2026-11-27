@@ -4,6 +4,7 @@ use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MedicalRecordAttachmentController;
 use App\Http\Controllers\MedicalRecordController;
 use App\Http\Controllers\PetController;
 use App\Http\Controllers\PrescriptionPdfController;
@@ -47,7 +48,11 @@ Route::middleware('auth')->group(function () {
     Route::resource('historia', MedicalRecordController::class)
         ->parameters(['historia' => 'medicalRecord'])
         ->names('medical-records')
-        ->only(['show', 'edit', 'update']);
+        ->only(['show', 'edit', 'update', 'destroy']);
+
+    Route::post('/historia/{medicalRecord}/adjuntos', [MedicalRecordAttachmentController::class, 'store'])->name('attachments.store');
+    Route::get('/adjuntos/{attachment}', [MedicalRecordAttachmentController::class, 'show'])->name('attachments.show');
+    Route::delete('/adjuntos/{attachment}', [MedicalRecordAttachmentController::class, 'destroy'])->name('attachments.destroy');
 
     Route::get('/recetas/{prescription}/pdf', PrescriptionPdfController::class)->name('prescriptions.pdf');
 

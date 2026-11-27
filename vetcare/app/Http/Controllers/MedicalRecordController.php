@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\MedicalRecordRequest;
 use App\Models\Appointment;
 use App\Models\MedicalRecord;
+use App\Services\MedicalRecordAttachmentService;
 use App\Services\MedicalRecordService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
@@ -12,7 +13,10 @@ use Illuminate\View\View;
 
 class MedicalRecordController extends Controller
 {
-    public function __construct(private readonly MedicalRecordService $records) {}
+    public function __construct(
+        private readonly MedicalRecordService $records,
+        private readonly MedicalRecordAttachmentService $attachments,
+    ) {}
 
     public function create(Appointment $appointment): View
     {
@@ -31,6 +35,7 @@ class MedicalRecordController extends Controller
         Gate::authorize('create', [MedicalRecord::class, $appointment]);
 
         $record = $this->records->recordConsultation($appointment, $request->consultationAttributes(), $request->prescription());
+        $this->attachments->store($record, $request->attachments(), $request->user());
 
         return to_route('medical-records.show', $record)->with('success', 'Consulta registrada y cita marcada como atendida.');
     }
@@ -39,7 +44,7 @@ class MedicalRecordController extends Controller
     {
         Gate::authorize('view', $medicalRecord);
 
-        $medicalRecord->load(['pet.client', 'veterinarian.user', 'appointment.service', 'prescription.items']);
+        $medicalRecord->load(['pet.client', 'veterinarian.user', 'appointment.service', 'prescription.items', 'attachments']);
 
         return view('medical-records.show', ['record' => $medicalRecord]);
     }
@@ -58,7 +63,18 @@ class MedicalRecordController extends Controller
         Gate::authorize('update', $medicalRecord);
 
         $this->records->update($medicalRecord, $request->consultationAttributes(), $request->prescription());
+        $this->attachments->store($medicalRecord, $request->attachments(), $request->user());
 
         return to_route('medical-records.show', $medicalRecord)->with('success', 'Consulta actualizada.');
+    }
+
+    public function destroy(MedicalRecord $medicalRecord): RedirectResponse
+    {
+        Gate::authorize('delete', $medicalRecord);
+
+        $petId = $medicalRecord->pet_id;
+        $medicalRecord->delete(); // borra también los adjuntos y sus archivos
+
+        return to_route('pets.show', $petId)->with('success', 'Consulta eliminada.');
     }
 }
