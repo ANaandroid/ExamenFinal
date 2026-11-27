@@ -105,7 +105,7 @@
             @can('update', $record)
                 <form method="POST" action="{{ route('attachments.store', $record) }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3 border-t border-gray-100 px-6 py-3">
                     @csrf
-                    <input type="file" name="attachments[]" multiple required accept=".{{ implode(',.', config('vetcare.attachments.mimes')) }}" class="text-sm">
+                    <input type="file" name="attachments[]" multiple required accept=".{{ implode(',.', config('vetcare.attachments.mimes')) }}" class="text-sm text-gray-600 file:me-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:font-semibold file:text-brand-700 hover:file:bg-brand-100">
                     <x-secondary-button type="submit">Adjuntar</x-secondary-button>
                     <x-input-error :messages="array_merge($errors->get('attachments'), ...array_values($errors->get('attachments.*')))" class="w-full" />
                 </form>
