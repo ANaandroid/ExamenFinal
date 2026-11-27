@@ -45,6 +45,7 @@ return [
     'rate_limits' => [
         'registration' => 5,   // por IP
         'available_slots' => 60, // por usuario
+        'public_pet' => 30,      // página pública del QR, por IP
     ],
 
     // Cantidad de registros por página en los listados.

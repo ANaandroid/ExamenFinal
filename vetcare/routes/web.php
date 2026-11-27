@@ -8,6 +8,7 @@ use App\Http\Controllers\MedicalRecordController;
 use App\Http\Controllers\PetController;
 use App\Http\Controllers\PrescriptionPdfController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicPetProfileController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StaffScheduleController;
@@ -20,6 +21,11 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', HomeController::class)->name('home');
+
+// Página pública del código QR (sin iniciar sesión).
+Route::get('/m/{pet:uuid}', PublicPetProfileController::class)
+    ->middleware('throttle:public-pet')
+    ->name('pets.public');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
@@ -47,6 +53,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('citas', AppointmentController::class)
         ->parameters(['citas' => 'appointment'])
         ->names('appointments');
+
+    Route::get('/mascotas/{pet}/qr', [PetController::class, 'qr'])->name('pets.qr');
 
     Route::resource('mascotas', PetController::class)
         ->parameters(['mascotas' => 'pet'])

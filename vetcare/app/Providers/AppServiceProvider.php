@@ -29,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Límites de peticiones (config/vetcare.php → rate_limits).
         RateLimiter::for('registration', fn (Request $request) => Limit::perMinute((int) config('vetcare.rate_limits.registration'))->by($request->ip()));
+        RateLimiter::for('public-pet', fn (Request $request) => Limit::perMinute((int) config('vetcare.rate_limits.public_pet'))->by($request->ip()));
         RateLimiter::for('available-slots', fn (Request $request) => Limit::perMinute((int) config('vetcare.rate_limits.available_slots'))->by($request->user()?->id ?: $request->ip()));
 
         // Contraseñas más seguras en producción.

@@ -17,6 +17,7 @@
             </div>
         </div>
         <div class="flex gap-2">
+            <x-link-button variant="secondary" :href="route('pets.qr', $pet)">Imprimir QR</x-link-button>
             @can('update', $pet)
                 <x-link-button variant="secondary" :href="route('pets.edit', $pet)">Editar</x-link-button>
             @endcan

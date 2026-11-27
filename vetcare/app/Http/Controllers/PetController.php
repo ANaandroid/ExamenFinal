@@ -69,6 +69,17 @@ class PetController extends Controller
         return view('pets.show', compact('pet', 'appointments'));
     }
 
+    /** Código QR imprimible que lleva a la página pública de la mascota. */
+    public function qr(Pet $pet): View
+    {
+        Gate::authorize('view', $pet);
+
+        return view('pets.qr', [
+            'pet' => $pet,
+            'publicUrl' => route('pets.public', $pet),
+        ]);
+    }
+
     public function edit(Request $request, Pet $pet): View
     {
         Gate::authorize('update', $pet);

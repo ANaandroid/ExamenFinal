@@ -8,7 +8,7 @@ clientes, mascotas, historia clínica, vacunas y panel de control por rol.
 - Laravel 13 · PHP 8.3+
 - Laravel Breeze (login / registro) con Blade + Tailwind CSS + Alpine.js
 - Spatie Laravel Permission (roles)
-- FullCalendar (agenda)
+- FullCalendar (agenda) y qrcode (códigos QR, en el navegador)
 - DomPDF (recetas en PDF)
 - SQLite por defecto (se puede usar MySQL)
 
@@ -51,6 +51,9 @@ verificación queda en `storage/logs/laravel.log` (`MAIL_MAILER=log`).
   24 h antes de la cita y aviso de vacuna por vencer (`config/vetcare.php` → `reminders`). Los dos
   recordatorios son comandos programados (`routes/console.php`) que no se envían dos veces
   (`reminder_sent_at`).
+- **Código QR por mascota**: página pública `/m/{uuid}` (sin iniciar sesión, `noindex`) que solo
+  muestra nombre, foto, especie y el nombre y teléfono del dueño, para que lo contacten si se pierde;
+  nada clínico ni la dirección. Desde la ficha se imprime el QR (librería `qrcode` en el navegador).
 - **Carnet de vacunación**: el veterinario o el administrador registra vacunas y
   desparasitaciones; si no se indica la próxima dosis se calcula según el tipo
   (`config/vetcare.php` → `next_dose_months`: vacuna 12 meses, desparasitación 3) o se marca como
@@ -127,7 +130,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 111 pruebas automatizadas
+php artisan test     # 115 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -218,5 +221,4 @@ tests/
 
 ## Próximas etapas
 
-1. Código QR por mascota
-2. Reportes con gráficos
+1. Reportes con gráficos
