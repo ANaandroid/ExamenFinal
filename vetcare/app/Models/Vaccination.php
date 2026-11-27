@@ -15,7 +15,7 @@ class Vaccination extends Model
     use HasFactory;
 
     protected $fillable = [
-        'pet_id', 'veterinarian_id', 'type', 'name', 'batch_number',
+        'pet_id', 'veterinarian_id', 'product_id', 'product_batch_id', 'type', 'name', 'batch_number',
         'applied_at', 'next_dose_at', 'superseded_at', 'notes', 'reminder_sent_at',
     ];
 
@@ -40,6 +40,18 @@ class Vaccination extends Model
     public function veterinarian(): BelongsTo
     {
         return $this->belongsTo(Veterinarian::class);
+    }
+
+    /** @return BelongsTo<Product, $this> */
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+
+    /** @return BelongsTo<ProductBatch, $this> */
+    public function batch(): BelongsTo
+    {
+        return $this->belongsTo(ProductBatch::class, 'product_batch_id');
     }
 
     public function isAppliedBy(User $user): bool

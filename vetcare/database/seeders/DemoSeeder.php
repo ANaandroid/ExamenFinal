@@ -5,15 +5,19 @@ namespace Database\Seeders;
 use App\Enums\AppointmentStatus;
 use App\Enums\PetSex;
 use App\Enums\PetSpecies;
+use App\Enums\ProductType;
+use App\Enums\StockMovementType;
 use App\Enums\UserRole;
 use App\Models\Appointment;
 use App\Models\Client;
 use App\Models\Pet;
+use App\Models\Product;
 use App\Models\Service;
 use App\Models\User;
 use App\Models\Vaccination;
 use App\Models\Veterinarian;
 use App\Services\AppointmentScheduler;
+use App\Services\Inventory\StockService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Seeder;
 
@@ -42,6 +46,28 @@ class DemoSeeder extends Seeder
         $this->seedUpcomingAppointments($vets, $services, $pets);
         $this->seedPastAppointments($vets, $services, $pets);
         $this->seedVaccinations($vets, $pets);
+        $this->seedInventory();
+    }
+
+    /** Productos con stock inicial; uno queda bajo el mínimo y un lote por vencer. */
+    private function seedInventory(): void
+    {
+        $stock = app(StockService::class);
+        $admin = User::where('email', 'admin@vetcare.test')->first();
+
+        $items = [
+            ['Antirrábica', ProductType::Vaccine, 'dosis', 35, 10, 25, 'AR-2401', now()->addMonths(8)],
+            ['Séxtuple canina', ProductType::Vaccine, 'dosis', 60, 10, 4, 'SX-118', now()->addDays(20)],
+            ['Meloxicam 1 mg', ProductType::Medication, 'tableta', 2.5, 30, 120, null, null],
+            ['Jeringa 3 ml', ProductType::Supply, 'unidad', 1, 50, 200, null, null],
+            ['Collar antipulgas', ProductType::Retail, 'unidad', 45, 5, 12, null, null],
+        ];
+
+        foreach ($items as [$name, $type, $unit, $price, $min, $qty, $batchNumber, $expires]) {
+            $product = Product::create(['name' => $name, 'type' => $type, 'unit' => $unit, 'sale_price' => $price, 'min_stock' => $min]);
+            $batch = $batchNumber ? $stock->findOrCreateBatch($product, $batchNumber, $expires) : null;
+            $stock->record($product, StockMovementType::Entry, $qty, 'Inventario inicial', $admin, $batch);
+        }
     }
 
     private function seedStaff(): void

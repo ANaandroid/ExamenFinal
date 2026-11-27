@@ -42,6 +42,43 @@
             <span class="text-sm">Dosis final (sin refuerzo)</span>
         </label>
     </div>
+    @isset($products)
+        @php
+            $productOptions = $products->map(fn ($p) => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'stock' => (float) $p->stock(),
+                'batches' => $p->batches->map(fn ($b) => ['id' => $b->id, 'label' => $b->label().' · '.(float) $b->stock()])->values(),
+            ])->values();
+        @endphp
+        <div class="sm:col-span-2 grid grid-cols-1 gap-5 rounded-md bg-gray-50 p-4 sm:grid-cols-2"
+             x-data="{ products: @js($productOptions), productId: @js((string) old('product_id', '')), batchId: @js((string) old('product_batch_id', '')),
+                       get batches() { return this.products.find(p => String(p.id) === this.productId)?.batches ?? [] } }">
+            <div>
+                <x-input-label for="product_id" value="Producto del inventario (opcional)" />
+                <select id="product_id" name="product_id" x-model="productId" @change="batchId = ''" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                    <option value="">No descontar del inventario</option>
+                    <template x-for="p in products" :key="p.id">
+                        <option :value="String(p.id)" x-text="`${p.name} (stock: ${p.stock})`" :disabled="p.stock <= 0" :selected="String(p.id) === productId"></option>
+                    </template>
+                </select>
+                <p class="mt-1 text-xs text-gray-500">Se descuenta 1 unidad al guardar.</p>
+                <x-input-error :messages="$errors->get('product_id')" class="mt-2" />
+                <x-input-error :messages="$errors->get('quantity')" class="mt-2" />
+            </div>
+            <div x-show="batches.length > 0">
+                <x-input-label for="product_batch_id" value="Lote" />
+                <select id="product_batch_id" name="product_batch_id" x-model="batchId" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                    <option value="">Sin lote</option>
+                    <template x-for="b in batches" :key="b.id">
+                        <option :value="String(b.id)" x-text="b.label" :selected="String(b.id) === batchId"></option>
+                    </template>
+                </select>
+                <x-input-error :messages="$errors->get('product_batch_id')" class="mt-2" />
+            </div>
+        </div>
+    @endisset
+
     <div class="sm:col-span-2">
         <x-input-label for="notes" value="Notas" />
         <x-textarea id="notes" name="notes" class="mt-1 block w-full">{{ old('notes', $vaccination->notes) }}</x-textarea>

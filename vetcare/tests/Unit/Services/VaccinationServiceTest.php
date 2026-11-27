@@ -11,7 +11,7 @@ class VaccinationServiceTest extends TestCase
 {
     public function test_next_dose_does_not_overflow_into_the_following_month(): void
     {
-        $service = new VaccinationService;
+        $service = app(VaccinationService::class);
 
         // 30 de noviembre + 3 meses = 28 de febrero (no 2 de marzo).
         $this->assertSame('2031-02-28', $service->nextDoseFor(VaccinationType::Deworming, CarbonImmutable::parse('2030-11-30'))->toDateString());

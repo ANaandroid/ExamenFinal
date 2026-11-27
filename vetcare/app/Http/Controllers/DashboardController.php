@@ -6,6 +6,8 @@ use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\Client;
 use App\Models\Pet;
+use App\Models\Product;
+use App\Models\ProductBatch;
 use App\Models\User;
 use App\Models\Vaccination;
 use Illuminate\Database\Eloquent\Collection;
@@ -54,7 +56,17 @@ class DashboardController extends Controller
             ->limit(self::DUE_VACCINATIONS_LIMIT)
             ->get();
 
-        return view('dashboard', compact('todayAppointments', 'stats', 'dueVaccinations', 'vet', 'alertDays'));
+        $alertsLimit = (int) config('vetcare.inventory.dashboard_alerts');
+
+        $lowStockProducts = Product::query()->active()->lowStock()->withStock()->orderBy('name')->limit($alertsLimit)->get();
+        $expiringBatches = ProductBatch::query()
+            ->with('product')
+            ->withStock()
+            ->expiringWithin((int) config('vetcare.inventory.expiry_alert_days'))
+            ->limit($alertsLimit)
+            ->get();
+
+        return view('dashboard', compact('todayAppointments', 'stats', 'dueVaccinations', 'vet', 'alertDays', 'lowStockProducts', 'expiringBatches'));
     }
 
     private function clientDashboard(User $user): View

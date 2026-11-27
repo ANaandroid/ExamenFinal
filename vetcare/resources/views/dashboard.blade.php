@@ -75,5 +75,39 @@
                 </ul>
             </x-card>
         </div>
+
+        @if ($lowStockProducts->isNotEmpty() || $expiringBatches->isNotEmpty())
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <x-card title="Stock bajo" :padding="false">
+                    <x-slot name="actions">
+                        <a href="{{ route('products.index', ['low_stock' => 1]) }}" class="text-sm text-indigo-600 hover:underline">Ver todos</a>
+                    </x-slot>
+                    <ul class="divide-y divide-gray-100 text-sm">
+                        @forelse ($lowStockProducts as $product)
+                            <li class="flex justify-between px-6 py-3">
+                                <a href="{{ route('products.show', $product) }}" class="font-medium text-gray-800 hover:text-indigo-600">{{ $product->name }}</a>
+                                <span class="text-red-600">{{ (float) $product->stock() }} / mín. {{ (float) $product->min_stock }} {{ $product->unit }}</span>
+                            </li>
+                        @empty
+                            <li class="px-6 py-6 text-center text-gray-500">Todo el stock está sobre el mínimo.</li>
+                        @endforelse
+                    </ul>
+                </x-card>
+                <x-card :title="'Lotes por vencer ('.config('vetcare.inventory.expiry_alert_days').' días)'" :padding="false">
+                    <ul class="divide-y divide-gray-100 text-sm">
+                        @forelse ($expiringBatches as $batch)
+                            <li class="flex justify-between px-6 py-3">
+                                <a href="{{ route('products.show', $batch->product) }}" class="font-medium text-gray-800 hover:text-indigo-600">{{ $batch->product->name }} · {{ $batch->batch_number }}</a>
+                                <span @class(['text-red-600' => $batch->isExpired(), 'text-amber-600' => ! $batch->isExpired()])>
+                                    {{ $batch->isExpired() ? 'Vencido' : 'Vence' }} {{ $batch->expires_at->format('d/m/Y') }} · {{ (float) $batch->stock() }}
+                                </span>
+                            </li>
+                        @empty
+                            <li class="px-6 py-6 text-center text-gray-500">Ningún lote vence pronto.</li>
+                        @endforelse
+                    </ul>
+                </x-card>
+            </div>
+        @endif
     </div>
 </x-app-layout>

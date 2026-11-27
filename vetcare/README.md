@@ -63,6 +63,12 @@ verificación queda en `storage/logs/laravel.log` (`MAIL_MAILER=log`).
 - **Reportes** (solo admin): ingresos por mes, citas por estado, servicios más pedidos y especies
   atendidas, con gráficos (Chart.js), filtro por rango de fechas (por defecto los últimos 12 meses)
   y exportación a CSV (compatible con Excel).
+- **Inventario y farmacia**: productos (medicamento, vacuna, insumo, producto de venta) con precio,
+  unidad y stock mínimo; lotes con fecha de vencimiento; movimientos de stock (entrada, salida,
+  ajuste, con motivo y usuario) que son la **única fuente del stock** (no hay columna de stock).
+  Alertas de stock bajo y de lotes por vencer en el panel. Una vacunación puede indicar el producto
+  y lote usado: descuenta 1 unidad, y borrarla la devuelve. Todo cambio de stock pasa por
+  `StockService`; cada consumo descuenta **una sola vez** (índice único por origen del movimiento).
 - **Carnet de vacunación**: el veterinario o el administrador registra vacunas y
   desparasitaciones; si no se indica la próxima dosis se calcula según el tipo
   (`config/vetcare.php` → `next_dose_months`: vacuna 12 meses, desparasitación 3) o se marca como
@@ -158,7 +164,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 135 pruebas automatizadas
+php artisan test     # 143 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -186,7 +192,7 @@ Vista Blade / JSON (Resource)
 
 ```
 app/
-  Enums/             UserRole, AppointmentStatus, PetSpecies, PetSex, VaccinationType, SoapSection, ReportType
+  Enums/             UserRole, AppointmentStatus, PetSpecies, PetSex, VaccinationType, SoapSection, ReportType, ProductType, StockMovementType
   Data/              AppointmentData, PrescriptionData (DTO: datos ya validados)
   Services/
     AppointmentScheduler.php       Disponibilidad: horarios libres y cruces (solo lectura)
@@ -200,11 +206,12 @@ app/
     StaffService.php               Altas, roles y desactivación del personal
     VeterinarianScheduleService.php  Horario semanal de cada veterinario
     Reports/ClinicReportService.php  Agregaciones de los reportes (en SQL)
+    Inventory/StockService.php     Único punto que cambia el stock (consumo idempotente)
   Http/
     Controllers/     Delgados: autorizan, delegan y responden
     Requests/        Validación de cada formulario
     Resources/       CalendarEventResource (formato JSON para FullCalendar)
-  Policies/          Permisos por modelo: Appointment, Client, MedicalRecord, MedicalRecordAttachment, Pet, Prescription, Service, User, Vaccination
+  Policies/          Permisos por modelo: Appointment, Client, MedicalRecord, MedicalRecordAttachment, Pet, Product, Prescription, Service, User, Vaccination
   Models/            Relaciones, casts a enums y scopes de consulta reutilizables
 config/vetcare.php   Reglas configurables (moneda, minutos por turno, alertas de vacunas)
 database/

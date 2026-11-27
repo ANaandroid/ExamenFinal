@@ -8,12 +8,14 @@ use App\Http\Controllers\MedicalRecordAttachmentController;
 use App\Http\Controllers\MedicalRecordController;
 use App\Http\Controllers\PetController;
 use App\Http\Controllers\PrescriptionPdfController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicPetProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StaffScheduleController;
+use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\VaccinationController;
 use Illuminate\Support\Facades\Route;
 
@@ -85,6 +87,13 @@ Route::middleware('auth')->group(function () {
         ->parameters(['servicios' => 'service'])
         ->names('services')
         ->except('show');
+
+    Route::resource('inventario', ProductController::class)
+        ->parameters(['inventario' => 'product'])
+        ->names('products')
+        ->except('destroy'); // un producto con movimientos se desactiva
+
+    Route::post('/inventario/{product}/movimientos', [StockMovementController::class, 'store'])->name('products.movements.store');
 
     Route::resource('personal', StaffController::class)
         ->parameters(['personal' => 'staff'])

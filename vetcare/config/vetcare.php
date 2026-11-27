@@ -71,5 +71,13 @@ return [
         'appointments' => 15,
         'clients' => 15,
         'pets' => 12,
+        'products' => 20,
+        'movements' => 20,
+    ],
+
+    // Inventario: aviso de lotes por vencer.
+    'inventory' => [
+        'expiry_alert_days' => 60,
+        'dashboard_alerts' => 8, // cuántas alertas se muestran en el panel
     ],
 ];

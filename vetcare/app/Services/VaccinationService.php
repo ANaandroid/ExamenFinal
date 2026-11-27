@@ -4,8 +4,11 @@ namespace App\Services;
 
 use App\Enums\VaccinationType;
 use App\Models\Pet;
+use App\Models\Product;
+use App\Models\ProductBatch;
 use App\Models\User;
 use App\Models\Vaccination;
+use App\Services\Inventory\StockService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -16,16 +19,34 @@ use Illuminate\Support\Facades\DB;
  */
 class VaccinationService
 {
+    /** Unidades del producto que se descuentan por cada dosis aplicada. */
+    private const UNITS_PER_DOSE = 1;
+
+    public function __construct(private readonly StockService $stock) {}
+
     /**
      * @param  array<string, mixed>  $attributes  datos validados (next_dose_at null = calcular)
      */
-    public function record(Pet $pet, array $attributes, User $appliedBy, bool $finalDose = false): Vaccination
-    {
-        return DB::transaction(function () use ($pet, $attributes, $appliedBy, $finalDose) {
+    public function record(
+        Pet $pet,
+        array $attributes,
+        User $appliedBy,
+        bool $finalDose = false,
+        ?Product $product = null,
+        ?ProductBatch $batch = null,
+    ): Vaccination {
+        return DB::transaction(function () use ($pet, $attributes, $appliedBy, $finalDose, $product, $batch) {
             $vaccination = $pet->vaccinations()->create([
                 ...$this->withNextDose($attributes, $finalDose),
                 'veterinarian_id' => $appliedBy->veterinarian?->id,
+                'product_id' => $product?->id,
+                'product_batch_id' => $batch?->id,
             ]);
+
+            // La dosis aplicada sale del inventario (una sola vez por vacunación).
+            if ($product !== null) {
+                $this->stock->consume($vaccination, $product, self::UNITS_PER_DOSE, "Aplicada a {$pet->name}", $appliedBy, $batch);
+            }
 
             $this->refreshSupersededDoses($vaccination);
 
@@ -55,10 +76,13 @@ class VaccinationService
         });
     }
 
-    public function delete(Vaccination $vaccination): void
+    public function delete(Vaccination $vaccination, ?User $deletedBy = null): void
     {
-        DB::transaction(function () use ($vaccination) {
+        DB::transaction(function () use ($vaccination, $deletedBy) {
             $vaccination->delete();
+
+            // Si había descontado stock, la dosis vuelve al inventario.
+            $this->stock->restore($vaccination, 'Vacunación eliminada del carnet', $deletedBy);
 
             // Si era la última dosis, la anterior vuelve a contar para los recordatorios.
             $this->refreshSupersededDoses($vaccination);

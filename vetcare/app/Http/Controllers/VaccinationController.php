@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ProductType;
 use App\Enums\VaccinationType;
 use App\Http\Requests\VaccinationRequest;
 use App\Models\Pet;
+use App\Models\Product;
 use App\Models\Vaccination;
 use App\Services\VaccinationService;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +24,13 @@ class VaccinationController extends Controller
         return view('vaccinations.create', [
             'pet' => $pet,
             'vaccination' => new Vaccination(['type' => VaccinationType::Vaccine, 'applied_at' => today()]),
+            'products' => Product::query()
+                ->active()
+                ->whereIn('type', ProductType::applicable())
+                ->withStock()
+                ->with(['batches' => fn ($q) => $q->inStock()->withStock()->orderBy('expires_at')])
+                ->orderBy('name')
+                ->get(),
         ]);
     }
 
@@ -29,7 +38,14 @@ class VaccinationController extends Controller
     {
         Gate::authorize('create', [Vaccination::class, $pet]);
 
-        $vaccination = $this->vaccinations->record($pet, $request->vaccinationAttributes(), $request->user(), $request->isFinalDose());
+        $vaccination = $this->vaccinations->record(
+            $pet,
+            $request->vaccinationAttributes(),
+            $request->user(),
+            $request->isFinalDose(),
+            $request->product(),
+            $request->batch(),
+        );
 
         return to_route('pets.show', $pet)->with('success', "{$vaccination->type->label()} registrada en el carnet de {$pet->name}.");
     }
@@ -56,7 +72,7 @@ class VaccinationController extends Controller
     {
         Gate::authorize('delete', $vaccination);
 
-        $this->vaccinations->delete($vaccination);
+        $this->vaccinations->delete($vaccination, request()->user());
 
         return to_route('pets.show', $vaccination->pet_id)->with('success', 'Registro eliminado del carnet.');
     }

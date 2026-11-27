@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\UserRole;
 use App\Models\Appointment;
+use App\Models\Product;
 use App\Models\User;
 use App\Models\Vaccination;
 use Database\Seeders\DemoSeeder;
@@ -47,6 +48,8 @@ class PagesRenderTest extends TestCase
                 route('pets.create'),
                 route('pets.show', $pet),
                 route('pets.edit', $pet),
+                route('products.index', ['low_stock' => 1]),
+                route('products.show', Product::firstOrFail()),
             ] as $url) {
                 $this->get($url)->assertOk();
             }
@@ -71,6 +74,8 @@ class PagesRenderTest extends TestCase
             route('staff.edit', $vet),
             route('staff.schedule.edit', $vet),
             route('vaccinations.create', $pet),
+            route('products.create'),
+            route('products.edit', Product::firstOrFail()),
         ] as $url) {
             $this->get($url)->assertOk();
         }

@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ProductType;
 use App\Enums\VaccinationType;
+use App\Models\Product;
+use App\Models\ProductBatch;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -33,6 +36,17 @@ class VaccinationRequest extends FormRequest
             'next_dose_at' => ['nullable', 'date', 'after:applied_at', 'prohibited_if_accepted:final_dose'],
             'final_dose' => ['boolean'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            // Producto del inventario usado (solo al registrar; descuenta 1 unidad).
+            'product_id' => [
+                Rule::excludeIf($this->route('vaccination') !== null),
+                'nullable', 'integer',
+                Rule::exists('products', 'id')->where('active', true)->whereIn('type', array_map(fn (ProductType $t) => $t->value, ProductType::applicable())),
+            ],
+            'product_batch_id' => [
+                Rule::excludeIf($this->route('vaccination') !== null),
+                'nullable', 'integer',
+                Rule::exists('product_batches', 'id')->where('product_id', $this->integer('product_id')),
+            ],
         ];
     }
 
@@ -47,6 +61,8 @@ class VaccinationRequest extends FormRequest
             'next_dose_at' => 'próxima dosis',
             'final_dose' => 'dosis final',
             'notes' => 'notas',
+            'product_id' => 'producto',
+            'product_batch_id' => 'lote',
         ];
     }
 
@@ -58,9 +74,19 @@ class VaccinationRequest extends FormRequest
      */
     public function vaccinationAttributes(): array
     {
-        return $this->safe()->except(['final_dose', 'next_dose_at']) + [
+        return $this->safe()->except(['final_dose', 'next_dose_at', 'product_id', 'product_batch_id']) + [
             'next_dose_at' => $this->filled('next_dose_at') ? CarbonImmutable::parse($this->validated('next_dose_at')) : null,
         ];
+    }
+
+    public function product(): ?Product
+    {
+        return $this->validated('product_id') ? Product::find($this->validated('product_id')) : null;
+    }
+
+    public function batch(): ?ProductBatch
+    {
+        return $this->validated('product_batch_id') ? ProductBatch::find($this->validated('product_batch_id')) : null;
     }
 
     /** Sin refuerzo: no se calcula la próxima dosis. */
