@@ -19,6 +19,30 @@ class AppointmentPolicy
         return $user->isStaff();
     }
 
+    /** Tablero de la sala de espera. */
+    public function viewWaitingRoom(User $user): bool
+    {
+        return $user->isStaff();
+    }
+
+    /** "Llegó": la recepción registra la llegada de una cita abierta de hoy. */
+    public function checkIn(User $user, Appointment $appointment): bool
+    {
+        return $user->isFrontDesk()
+            && $appointment->status->isOpen()
+            && $appointment->checked_in_at === null
+            && $appointment->starts_at->isToday();
+    }
+
+    /** "Iniciar consulta": el veterinario asignado (o el admin), con el paciente ya en sala. */
+    public function startConsultation(User $user, Appointment $appointment): bool
+    {
+        return ($user->isAdmin() || $appointment->isAssignedTo($user))
+            && $appointment->status->isOpen()
+            && $appointment->checked_in_at !== null
+            && $appointment->consultation_started_at === null;
+    }
+
     public function view(User $user, Appointment $appointment): bool
     {
         return $user->isStaff() || $appointment->isOwnedBy($user);

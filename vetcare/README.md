@@ -81,6 +81,10 @@ verificación queda en `storage/logs/laravel.log` (`MAIL_MAILER=log`).
 - **Recordatorios por WhatsApp sin costo**: botones que abren `https://wa.me/<número>?text=…` con
   el mensaje ya escrito (recordatorio de cita, vacuna por vencer y receta). Los teléfonos se
   normalizan con el código de país de `config/vetcare.php` → `whatsapp` (Perú: 51). Sin API de pago.
+- **Sala de espera**: tablero del día con columnas *Por llegar*, *En espera*, *En consulta* y
+  *Atendida*, deducidas de marcas de tiempo de la cita (`checked_in_at`, `consultation_started_at`)
+  sin agregar estados. Botones "Llegó" (recepción) e "Iniciar consulta" (veterinario asignado o
+  admin) según la Policy; muestra el tiempo de espera y se actualiza solo cada 30 s.
 - **Carnet de vacunación**: el veterinario o el administrador registra vacunas y
   desparasitaciones; si no se indica la próxima dosis se calcula según el tipo
   (`config/vetcare.php` → `next_dose_months`: vacuna 12 meses, desparasitación 3) o se marca como
@@ -176,7 +180,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 169 pruebas automatizadas
+php artisan test     # 175 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -204,7 +208,7 @@ Vista Blade / JSON (Resource)
 
 ```
 app/
-  Enums/             UserRole, AppointmentStatus, PetSpecies, PetSex, VaccinationType, SoapSection, ReportType, ProductType, StockMovementType, PaymentMethod, InvoiceStatus
+  Enums/             UserRole, AppointmentStatus, PetSpecies, PetSex, VaccinationType, SoapSection, ReportType, ProductType, StockMovementType, PaymentMethod, InvoiceStatus, WaitingRoomColumn
   Data/              AppointmentData, PrescriptionData (DTO: datos ya validados)
   Services/
     AppointmentScheduler.php       Disponibilidad: horarios libres y cruces (solo lectura)
@@ -223,6 +227,7 @@ app/
     Billing/InvoiceService.php     Comprobantes: emitir, venta de mostrador y anular
     Billing/PaymentService.php     Pagos parciales o totales en la caja abierta
     Billing/CashRegisterService.php  Apertura y cierre de caja
+    WaitingRoomService.php         Tablero del día, llegada e inicio de consulta
     Messaging/WhatsAppLinkBuilder.php  Enlaces wa.me y normalización de teléfonos
   Contracts/         TaxDocumentGateway (punto de conexión con SUNAT; hoy NullTaxDocumentGateway)
   Support/           Money (montos en céntimos, sin errores de redondeo)

@@ -37,6 +37,7 @@ class PagesRenderTest extends TestCase
 
             foreach ([
                 route('dashboard'),
+                route('waiting-room.index'),
                 route('appointments.index'),
                 route('appointments.index', ['history' => 1, 'search' => 'a']),
                 route('appointments.calendar'),

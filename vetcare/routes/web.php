@@ -22,6 +22,7 @@ use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StaffScheduleController;
 use App\Http\Controllers\StockMovementController;
 use App\Http\Controllers\VaccinationController;
+use App\Http\Controllers\WaitingRoomController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -38,6 +39,13 @@ Route::get('/m/{pet:uuid}', PublicPetProfileController::class)
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    Route::controller(WaitingRoomController::class)->prefix('sala-de-espera')->name('waiting-room.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/tablero', 'board')->name('board');
+        Route::post('/{appointment}/llegada', 'checkIn')->name('check-in');
+        Route::post('/{appointment}/consulta', 'startConsultation')->name('start');
+    });
 
     Route::controller(AppointmentController::class)->prefix('citas')->name('appointments.')->group(function () {
         Route::get('/calendario', 'calendar')->name('calendar');

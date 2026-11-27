@@ -52,6 +52,12 @@ return [
         'country_code' => env('VETCARE_WHATSAPP_COUNTRY_CODE', '51'), // Perú
     ],
 
+    // Sala de espera: cada cuántos segundos se actualiza y desde cuándo una espera es larga.
+    'waiting_room' => [
+        'refresh_seconds' => 30,
+        'long_wait_minutes' => 20,
+    ],
+
     // Recordatorios por correo (comandos programados en routes/console.php).
     'reminders' => [
         'appointment_hours_before' => 24,

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\WaitingRoomColumn;
 use Carbon\CarbonInterface;
 use Database\Factories\AppointmentFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,7 +19,7 @@ class Appointment extends Model
 
     protected $fillable = [
         'pet_id', 'veterinarian_id', 'service_id', 'created_by', 'starts_at', 'ends_at',
-        'status', 'reason', 'notes', 'price', 'cancellation_reason', 'reminder_sent_at',
+        'status', 'checked_in_at', 'consultation_started_at', 'reason', 'notes', 'price', 'cancellation_reason', 'reminder_sent_at',
     ];
 
     protected $attributes = [
@@ -33,6 +34,8 @@ class Appointment extends Model
             'ends_at' => 'datetime',
             'price' => 'decimal:2',
             'reminder_sent_at' => 'datetime',
+            'checked_in_at' => 'datetime',
+            'consultation_started_at' => 'datetime',
         ];
     }
 
@@ -64,6 +67,27 @@ class Appointment extends Model
     public function medicalRecord(): HasOne
     {
         return $this->hasOne(MedicalRecord::class);
+    }
+
+    /** Columna del tablero de la sala de espera. */
+    public function waitingRoomColumn(): WaitingRoomColumn
+    {
+        return match (true) {
+            $this->status === AppointmentStatus::Completed => WaitingRoomColumn::Done,
+            $this->consultation_started_at !== null => WaitingRoomColumn::InConsultation,
+            $this->checked_in_at !== null => WaitingRoomColumn::Waiting,
+            default => WaitingRoomColumn::Expected,
+        };
+    }
+
+    /** Minutos de espera: desde la llegada hasta el inicio de la consulta (o hasta ahora). */
+    public function waitingMinutes(): ?int
+    {
+        if ($this->checked_in_at === null) {
+            return null;
+        }
+
+        return (int) $this->checked_in_at->diffInMinutes($this->consultation_started_at ?? now());
     }
 
     /** Pendiente o confirmada y todavía no ha pasado. */

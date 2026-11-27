@@ -2,6 +2,7 @@
     $user = Auth::user();
     $links = [
         ['route' => 'dashboard', 'match' => 'dashboard', 'label' => $user->isClient() ? 'Inicio' : 'Panel', 'show' => true],
+        ['route' => 'waiting-room.index', 'match' => 'waiting-room.*', 'label' => 'Sala de espera', 'show' => $user->can('viewWaitingRoom', \App\Models\Appointment::class)],
         ['route' => 'appointments.calendar', 'match' => 'appointments.calendar', 'label' => 'Agenda', 'show' => $user->can('viewCalendar', \App\Models\Appointment::class)],
         ['route' => 'appointments.index', 'match' => 'appointments.index|appointments.show|appointments.create|appointments.edit', 'label' => $user->isClient() ? 'Mis citas' : 'Citas', 'show' => true],
         ['route' => 'clients.index', 'match' => 'clients.*', 'label' => 'Clientes', 'show' => $user->can('viewAny', \App\Models\Client::class)],
