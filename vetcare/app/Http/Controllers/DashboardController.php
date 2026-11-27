@@ -2,74 +2,75 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\Client;
 use App\Models\Pet;
+use App\Models\User;
 use App\Models\Vaccination;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    /** Cantidad de vacunas por vencer que se muestran en el panel del personal. */
+    private const DUE_VACCINATIONS_LIMIT = 8;
+
     public function __invoke(Request $request): View
     {
         $user = $request->user();
 
-        if ($user->isClient()) {
-            return $this->clientDashboard($request);
-        }
+        return $user->isClient() ? $this->clientDashboard($user) : $this->staffDashboard($user);
+    }
 
+    private function staffDashboard(User $user): View
+    {
         $vet = $user->veterinarian;
 
         $todayAppointments = Appointment::query()
             ->with(['pet.client', 'service', 'veterinarian.user'])
+            ->forVeterinarian($vet)
             ->whereDate('starts_at', today())
-            ->when($vet, fn ($q) => $q->where('veterinarian_id', $vet->id))
             ->orderBy('starts_at')
             ->get();
 
-        $monthIncome = Appointment::query()
-            ->where('status', Appointment::STATUS_DONE)
-            ->whereBetween('starts_at', [now()->startOfMonth(), now()->endOfMonth()])
-            ->sum('price');
-
         $stats = [
-            'today' => $todayAppointments->whereNotIn('status', [Appointment::STATUS_CANCELLED])->count(),
-            'pending' => Appointment::where('status', Appointment::STATUS_PENDING)->where('starts_at', '>=', now())->count(),
+            'today' => $todayAppointments->where('status', '!=', AppointmentStatus::Cancelled)->count(),
+            'pending' => Appointment::query()->where('status', AppointmentStatus::Pending)->where('starts_at', '>=', now())->count(),
             'clients' => Client::count(),
             'pets' => Pet::count(),
-            'month_income' => $monthIncome,
+            'month_income' => Appointment::query()
+                ->where('status', AppointmentStatus::Completed)
+                ->whereBetween('starts_at', [now()->startOfMonth(), now()->endOfMonth()])
+                ->sum('price'),
         ];
+
+        $alertDays = (int) config('vetcare.vaccine_alert_days.staff');
 
         $dueVaccinations = Vaccination::query()
             ->with('pet.client')
-            ->dueWithin(15)
-            ->orderBy('next_dose_at')
-            ->limit(8)
+            ->dueWithin($alertDays)
+            ->limit(self::DUE_VACCINATIONS_LIMIT)
             ->get();
 
-        return view('dashboard', compact('todayAppointments', 'stats', 'dueVaccinations', 'vet'));
+        return view('dashboard', compact('todayAppointments', 'stats', 'dueVaccinations', 'vet', 'alertDays'));
     }
 
-    private function clientDashboard(Request $request): View
+    private function clientDashboard(User $user): View
     {
-        $client = $request->user()->client;
-
-        $pets = $client?->pets()->orderBy('name')->get() ?? collect();
+        $pets = $user->client?->pets()->orderBy('name')->get() ?? new Collection;
 
         $upcoming = Appointment::query()
-            ->visibleTo($request->user())
+            ->visibleTo($user)
             ->with(['pet', 'service', 'veterinarian.user'])
-            ->where('starts_at', '>=', now())
-            ->whereIn('status', [Appointment::STATUS_PENDING, Appointment::STATUS_CONFIRMED])
-            ->orderBy('starts_at')
+            ->upcoming()
             ->get();
 
         $dueVaccinations = Vaccination::query()
-            ->whereIn('pet_id', $pets->pluck('id'))
+            ->whereIn('pet_id', $pets->modelKeys())
             ->with('pet')
-            ->dueWithin(30)
-            ->orderBy('next_dose_at')
+            ->dueWithin((int) config('vetcare.vaccine_alert_days.client'))
             ->get();
 
         return view('dashboard-client', compact('pets', 'upcoming', 'dueVaccinations'));

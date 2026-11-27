@@ -9,12 +9,12 @@ class PetPolicy
 {
     public function viewAny(User $user): bool
     {
-        return true;
+        return true; // el listado se filtra con Pet::visibleTo()
     }
 
     public function view(User $user, Pet $pet): bool
     {
-        return $user->isStaff() || $this->owns($user, $pet);
+        return $user->isStaff() || $pet->isOwnedBy($user);
     }
 
     public function create(User $user): bool
@@ -24,16 +24,11 @@ class PetPolicy
 
     public function update(User $user, Pet $pet): bool
     {
-        return $user->isStaff() || $this->owns($user, $pet);
+        return $user->isStaff() || $pet->isOwnedBy($user);
     }
 
     public function delete(User $user, Pet $pet): bool
     {
-        return $user->hasAnyRole([User::ROLE_ADMIN, User::ROLE_RECEPTION]);
-    }
-
-    private function owns(User $user, Pet $pet): bool
-    {
-        return $pet->client?->user_id === $user->id;
+        return $user->isFrontDesk();
     }
 }

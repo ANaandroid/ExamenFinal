@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\User;
 
@@ -9,12 +10,18 @@ class AppointmentPolicy
 {
     public function viewAny(User $user): bool
     {
-        return true;
+        return true; // el listado se filtra con Appointment::visibleTo()
+    }
+
+    /** Agenda general (calendario de todos los veterinarios). */
+    public function viewCalendar(User $user): bool
+    {
+        return $user->isStaff();
     }
 
     public function view(User $user, Appointment $appointment): bool
     {
-        return $user->isStaff() || $this->owns($user, $appointment);
+        return $user->isStaff() || $appointment->isOwnedBy($user);
     }
 
     public function create(User $user): bool
@@ -22,40 +29,38 @@ class AppointmentPolicy
         return $user->isStaff() || $user->client()->exists();
     }
 
-    /** Reprogramar / editar datos de la cita. */
+    /** Reprogramar o editar los datos de la cita. */
     public function update(User $user, Appointment $appointment): bool
     {
-        if ($user->hasAnyRole([User::ROLE_ADMIN, User::ROLE_RECEPTION])) {
-            return in_array($appointment->status, [Appointment::STATUS_PENDING, Appointment::STATUS_CONFIRMED]);
+        if ($user->isFrontDesk()) {
+            return $appointment->status->isOpen();
         }
 
-        return $user->isClient() && $this->owns($user, $appointment) && $appointment->isCancellable();
+        return $appointment->isOwnedBy($user) && $appointment->isUpcomingAndOpen();
     }
 
-    /** Cambiar el estado a $status. */
-    public function changeStatus(User $user, Appointment $appointment, string $status): bool
+    public function changeStatus(User $user, Appointment $appointment, AppointmentStatus $status): bool
     {
-        if ($user->hasAnyRole([User::ROLE_ADMIN, User::ROLE_RECEPTION])) {
+        if ($status === $appointment->status) {
+            return false;
+        }
+
+        if ($user->isFrontDesk()) {
             return true;
         }
 
-        if ($user->hasRole(User::ROLE_VET)) {
-            return $appointment->veterinarian?->user_id === $user->id;
+        if ($user->isVeterinarian()) {
+            return $appointment->isAssignedTo($user);
         }
 
         // El cliente solo puede cancelar sus propias citas futuras.
-        return $status === Appointment::STATUS_CANCELLED
-            && $this->owns($user, $appointment)
-            && $appointment->isCancellable();
+        return $status === AppointmentStatus::Cancelled
+            && $appointment->isOwnedBy($user)
+            && $appointment->isUpcomingAndOpen();
     }
 
     public function delete(User $user, Appointment $appointment): bool
     {
-        return $user->hasRole(User::ROLE_ADMIN);
-    }
-
-    private function owns(User $user, Appointment $appointment): bool
-    {
-        return $appointment->pet?->client?->user_id === $user->id;
+        return $user->isAdmin();
     }
 }

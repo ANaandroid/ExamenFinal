@@ -18,7 +18,7 @@
             <option value="">Selecciona la mascota…</option>
             @foreach ($pets as $pet)
                 <option value="{{ $pet->id }}">
-                    {{ $pet->name }} ({{ $pet->species_label }}){{ auth()->user()->isStaff() ? ' — '.$pet->client->full_name : '' }}
+                    {{ $pet->name }} ({{ $pet->species->label() }}){{ auth()->user()->isStaff() ? ' — '.$pet->client->full_name : '' }}
                 </option>
             @endforeach
         </x-select>

@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\AppointmentStatus;
 use Carbon\CarbonInterface;
+use Database\Factories\AppointmentFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,33 +13,22 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Appointment extends Model
 {
+    /** @use HasFactory<AppointmentFactory> */
     use HasFactory;
-
-    public const STATUS_PENDING = 'pendiente';
-    public const STATUS_CONFIRMED = 'confirmada';
-    public const STATUS_DONE = 'atendida';
-    public const STATUS_CANCELLED = 'cancelada';
-    public const STATUS_NO_SHOW = 'no_asistio';
-
-    public const STATUSES = [
-        self::STATUS_PENDING => 'Pendiente',
-        self::STATUS_CONFIRMED => 'Confirmada',
-        self::STATUS_DONE => 'Atendida',
-        self::STATUS_CANCELLED => 'Cancelada',
-        self::STATUS_NO_SHOW => 'No asistió',
-    ];
-
-    /** Estados que ocupan un espacio en la agenda. */
-    public const BLOCKING_STATUSES = [self::STATUS_PENDING, self::STATUS_CONFIRMED, self::STATUS_DONE];
 
     protected $fillable = [
         'pet_id', 'veterinarian_id', 'service_id', 'created_by', 'starts_at', 'ends_at',
         'status', 'reason', 'notes', 'price', 'cancellation_reason', 'reminder_sent_at',
     ];
 
+    protected $attributes = [
+        'status' => AppointmentStatus::Pending->value,
+    ];
+
     protected function casts(): array
     {
         return [
+            'status' => AppointmentStatus::class,
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'price' => 'decimal:2',
@@ -45,71 +36,114 @@ class Appointment extends Model
         ];
     }
 
+    /** @return BelongsTo<Pet, $this> */
     public function pet(): BelongsTo
     {
         return $this->belongsTo(Pet::class)->withTrashed();
     }
 
+    /** @return BelongsTo<Veterinarian, $this> */
     public function veterinarian(): BelongsTo
     {
         return $this->belongsTo(Veterinarian::class);
     }
 
+    /** @return BelongsTo<Service, $this> */
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** @return HasOne<MedicalRecord, $this> */
     public function medicalRecord(): HasOne
     {
         return $this->hasOne(MedicalRecord::class);
     }
 
-    public function getStatusLabelAttribute(): string
+    /** Pendiente o confirmada y todavía no ha pasado. */
+    public function isUpcomingAndOpen(): bool
     {
-        return self::STATUSES[$this->status] ?? $this->status;
+        return $this->status->isOpen() && $this->starts_at->isFuture();
     }
 
-    /** Clases de Tailwind para la etiqueta del estado. */
-    public function getStatusColorAttribute(): string
+    public function isOwnedBy(User $user): bool
     {
-        return match ($this->status) {
-            self::STATUS_PENDING => 'bg-yellow-100 text-yellow-800',
-            self::STATUS_CONFIRMED => 'bg-blue-100 text-blue-800',
-            self::STATUS_DONE => 'bg-green-100 text-green-800',
-            self::STATUS_CANCELLED => 'bg-red-100 text-red-800',
-            default => 'bg-gray-100 text-gray-800',
-        };
+        return $this->pet?->isOwnedBy($user) ?? false;
     }
 
-    public function isCancellable(): bool
+    public function isAssignedTo(User $user): bool
     {
-        return in_array($this->status, [self::STATUS_PENDING, self::STATUS_CONFIRMED])
-            && $this->starts_at->isFuture();
+        return $this->veterinarian?->user_id === $user->id;
     }
 
-    /** Citas que ocupan la agenda y se cruzan con el rango [start, end). */
-    public function scopeOverlapping(Builder $query, int $veterinarianId, CarbonInterface $start, CarbonInterface $end, ?int $ignoreId = null): Builder
+    /**
+     * Citas que ocupan un espacio en la agenda.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeBlocking(Builder $query): void
     {
-        return $query->where('veterinarian_id', $veterinarianId)
-            ->whereIn('status', self::BLOCKING_STATUSES)
-            ->where('starts_at', '<', $end)
-            ->where('ends_at', '>', $start)
-            ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId));
+        $query->whereIn('status', AppointmentStatus::blocking());
     }
 
-    /** Restringe a las citas que el usuario puede ver. */
-    public function scopeVisibleTo(Builder $query, User $user): Builder
+    /**
+     * Citas que se cruzan con el rango [start, end).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeOverlapping(Builder $query, CarbonInterface $start, CarbonInterface $end): void
+    {
+        $query->where('starts_at', '<', $end)->where('ends_at', '>', $start);
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeForVeterinarian(Builder $query, Veterinarian|int|null $veterinarian): void
+    {
+        $query->when($veterinarian, fn (Builder $q) => $q->where(
+            'veterinarian_id',
+            $veterinarian instanceof Veterinarian ? $veterinarian->id : $veterinarian,
+        ));
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeUpcoming(Builder $query): void
+    {
+        $query->where('starts_at', '>=', now())
+            ->whereIn('status', AppointmentStatus::open())
+            ->orderBy('starts_at');
+    }
+
+    /**
+     * Restringe a las citas que el usuario puede ver.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeVisibleTo(Builder $query, User $user): void
     {
         if ($user->isClient()) {
-            return $query->whereHas('pet.client', fn ($q) => $q->where('user_id', $user->id));
+            $query->whereHas('pet.client', fn (Builder $q) => $q->where('user_id', $user->id));
+        }
+    }
+
+    /**
+     * Busca por nombre de la mascota o datos del dueño.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeSearch(Builder $query, ?string $term): void
+    {
+        if (blank($term)) {
+            return;
         }
 
-        return $query;
+        $query->whereHas('pet', fn (Builder $p) => $p->where(fn (Builder $w) => $w
+            ->where('name', 'like', "%{$term}%")
+            ->orWhereHas('client', fn (Builder $c) => $c->search($term))));
     }
 }

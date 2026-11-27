@@ -57,7 +57,7 @@
             </x-card>
 
             {{-- Vacunas por vencer --}}
-            <x-card title="Vacunas por vencer (15 días)" :padding="false">
+            <x-card :title="'Vacunas por vencer ('.$alertDays.' días)'" :padding="false">
                 <ul class="divide-y divide-gray-100">
                     @forelse ($dueVaccinations as $v)
                         <li class="px-6 py-3">

@@ -2,7 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\PetSex;
+use App\Enums\PetSpecies;
+use Database\Factories\PetFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,17 +17,8 @@ use Illuminate\Support\Str;
 
 class Pet extends Model
 {
+    /** @use HasFactory<PetFactory> */
     use HasFactory, SoftDeletes;
-
-    public const SPECIES = [
-        'perro' => 'Perro',
-        'gato' => 'Gato',
-        'ave' => 'Ave',
-        'conejo' => 'Conejo',
-        'roedor' => 'Roedor',
-        'reptil' => 'Reptil',
-        'otro' => 'Otro',
-    ];
 
     protected $fillable = [
         'client_id', 'name', 'species', 'breed', 'sex', 'birth_date', 'weight',
@@ -33,6 +28,8 @@ class Pet extends Model
     protected function casts(): array
     {
         return [
+            'species' => PetSpecies::class,
+            'sex' => PetSex::class,
             'birth_date' => 'date',
             'weight' => 'decimal:2',
             'sterilized' => 'boolean',
@@ -42,66 +39,103 @@ class Pet extends Model
 
     protected static function booted(): void
     {
+        // Identificador público (para el código QR de la mascota).
         static::creating(function (Pet $pet) {
             $pet->uuid ??= (string) Str::uuid();
         });
     }
 
+    /** @return BelongsTo<Client, $this> */
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
     }
 
+    /** @return HasMany<Appointment, $this> */
     public function appointments(): HasMany
     {
         return $this->hasMany(Appointment::class);
     }
 
+    /** @return HasMany<MedicalRecord, $this> */
     public function medicalRecords(): HasMany
     {
         return $this->hasMany(MedicalRecord::class)->latest('visit_date');
     }
 
+    /** @return HasMany<Vaccination, $this> */
     public function vaccinations(): HasMany
     {
         return $this->hasMany(Vaccination::class)->latest('applied_at');
     }
 
-    public function getSpeciesLabelAttribute(): string
+    public function isOwnedBy(User $user): bool
     {
-        return self::SPECIES[$this->species] ?? ucfirst($this->species);
+        return $this->client?->user_id === $user->id;
     }
 
-    /** Edad legible, ej. "2 años 3 meses". */
-    public function getAgeAttribute(): ?string
+    /**
+     * Edad legible, ej. "2 años 3 m" u "8 meses".
+     *
+     * @return Attribute<?string, never>
+     */
+    protected function age(): Attribute
     {
-        if (! $this->birth_date) {
-            return null;
-        }
+        return Attribute::get(function (): ?string {
+            if (! $this->birth_date) {
+                return null;
+            }
 
-        $diff = $this->birth_date->diff(now());
+            $diff = $this->birth_date->diff(now());
 
-        if ($diff->y === 0) {
-            return $diff->m === 1 ? '1 mes' : "{$diff->m} meses";
-        }
+            if ($diff->y === 0) {
+                return $diff->m === 1 ? '1 mes' : "{$diff->m} meses";
+            }
 
-        $years = $diff->y === 1 ? '1 año' : "{$diff->y} años";
+            $years = $diff->y === 1 ? '1 año' : "{$diff->y} años";
 
-        return $diff->m ? "{$years} {$diff->m} m" : $years;
+            return $diff->m ? "{$years} {$diff->m} m" : $years;
+        });
     }
 
-    public function getPhotoUrlAttribute(): ?string
+    /** @return Attribute<?string, never> */
+    protected function photoUrl(): Attribute
     {
-        return $this->photo_path ? Storage::url($this->photo_path) : null;
+        return Attribute::get(fn () => $this->photo_path ? Storage::disk('public')->url($this->photo_path) : null);
     }
 
-    /** Restringe a las mascotas que el usuario puede ver. */
-    public function scopeVisibleTo(Builder $query, User $user): Builder
+    /**
+     * Restringe a las mascotas que el usuario puede ver.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeVisibleTo(Builder $query, User $user): void
     {
         if ($user->isClient()) {
-            return $query->whereHas('client', fn ($q) => $q->where('user_id', $user->id));
+            $query->whereHas('client', fn (Builder $q) => $q->where('user_id', $user->id));
+        }
+    }
+
+    /**
+     * Busca por nombre, raza o datos del dueño.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeSearch(Builder $query, ?string $term): void
+    {
+        if (blank($term)) {
+            return;
         }
 
-        return $query;
+        $query->where(fn (Builder $q) => $q
+            ->where('name', 'like', "%{$term}%")
+            ->orWhere('breed', 'like', "%{$term}%")
+            ->orWhereHas('client', fn (Builder $c) => $c->search($term)));
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeAlive(Builder $query): void
+    {
+        $query->where('deceased', false);
     }
 }

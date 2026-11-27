@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->dateTime('starts_at');
             $table->dateTime('ends_at');
-            $table->string('status', 20)->default('pendiente');
+            $table->string('status', 20)->default('pendiente'); // App\Enums\AppointmentStatus
             $table->string('reason')->nullable(); // motivo de la consulta
             $table->text('notes')->nullable();
             $table->decimal('price', 10, 2)->nullable(); // precio al momento de reservar

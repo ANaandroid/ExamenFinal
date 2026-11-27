@@ -2,15 +2,15 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * Entrada de la historia clínica (una por cada consulta atendida).
+ */
 class MedicalRecord extends Model
 {
-    use HasFactory;
-
     protected $fillable = [
         'pet_id', 'veterinarian_id', 'appointment_id', 'visit_date', 'reason', 'symptoms',
         'diagnosis', 'treatment', 'weight', 'temperature', 'heart_rate', 'observations',
@@ -24,24 +24,29 @@ class MedicalRecord extends Model
             'next_visit_date' => 'date',
             'weight' => 'decimal:2',
             'temperature' => 'decimal:1',
+            'heart_rate' => 'integer',
         ];
     }
 
+    /** @return BelongsTo<Pet, $this> */
     public function pet(): BelongsTo
     {
         return $this->belongsTo(Pet::class)->withTrashed();
     }
 
+    /** @return BelongsTo<Veterinarian, $this> */
     public function veterinarian(): BelongsTo
     {
         return $this->belongsTo(Veterinarian::class);
     }
 
+    /** @return BelongsTo<Appointment, $this> */
     public function appointment(): BelongsTo
     {
         return $this->belongsTo(Appointment::class);
     }
 
+    /** @return HasOne<Prescription, $this> */
     public function prescription(): HasOne
     {
         return $this->hasOne(Prescription::class);

@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('pet_id')->constrained()->cascadeOnDelete();
             $table->foreignId('veterinarian_id')->nullable()->constrained()->nullOnDelete();
-            $table->enum('type', ['vacuna', 'desparasitacion'])->default('vacuna');
+            $table->string('type', 20)->default('vacuna'); // App\Enums\VaccinationType
             $table->string('name'); // ej. Séxtuple, Antirrábica
             $table->string('batch_number')->nullable(); // lote
             $table->date('applied_at');

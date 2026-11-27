@@ -6,115 +6,115 @@ use App\Models\Appointment;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Veterinarian;
-use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * Reglas de negocio de la agenda: horarios disponibles y validación
- * de que una cita no se cruce con otra ni quede fuera del horario.
+ * Reglas de disponibilidad de la agenda: qué horarios están libres y si
+ * una cita propuesta respeta el horario de atención y no se cruza con otra.
+ *
+ * No modifica datos; solo responde preguntas sobre la agenda.
  */
 class AppointmentScheduler
 {
-    /** Cada cuántos minutos se ofrece un horario. */
-    public const SLOT_STEP_MINUTES = 30;
-
     /**
      * Horarios libres de un veterinario para un servicio en una fecha.
      *
      * @return Collection<int, string> horas en formato H:i
      */
-    public function availableSlots(Veterinarian $vet, CarbonInterface $date, Service $service, ?int $ignoreAppointmentId = null): Collection
-    {
-        $blocks = $this->blocksFor($vet, $date);
+    public function availableSlots(
+        Veterinarian $vet,
+        CarbonInterface $date,
+        Service $service,
+        ?int $ignoreAppointmentId = null,
+    ): Collection {
+        $blocks = $this->workingBlocks($vet, $date);
 
         if ($blocks->isEmpty()) {
             return collect();
         }
 
         $busy = Appointment::query()
-            ->where('veterinarian_id', $vet->id)
-            ->whereIn('status', Appointment::BLOCKING_STATUSES)
+            ->forVeterinarian($vet)
+            ->blocking()
             ->whereDate('starts_at', $date->toDateString())
             ->when($ignoreAppointmentId, fn ($q) => $q->whereKeyNot($ignoreAppointmentId))
             ->get(['starts_at', 'ends_at']);
 
+        $step = (int) config('vetcare.slot_minutes');
         $slots = collect();
-        $now = now();
 
         foreach ($blocks as $block) {
-            $cursor = $this->at($date, $block->start_time);
+            $start = $this->at($date, $block->start_time);
             $blockEnd = $this->at($date, $block->end_time);
 
-            while ($cursor->copy()->addMinutes($service->duration_minutes)->lte($blockEnd)) {
-                $end = $cursor->copy()->addMinutes($service->duration_minutes);
+            for (; $start->addMinutes($service->duration_minutes)->lte($blockEnd); $start = $start->addMinutes($step)) {
+                $end = $start->addMinutes($service->duration_minutes);
 
                 $isFree = $busy->doesntContain(
-                    fn ($a) => $a->starts_at->lt($end) && $a->ends_at->gt($cursor)
+                    fn (Appointment $a) => $a->starts_at->lt($end) && $a->ends_at->gt($start)
                 );
 
-                if ($isFree && $cursor->gt($now)) {
-                    $slots->push($cursor->format('H:i'));
+                if ($isFree && $start->isFuture()) {
+                    $slots->push($start->format('H:i'));
                 }
-
-                $cursor->addMinutes(self::SLOT_STEP_MINUTES);
             }
         }
 
-        return $slots->unique()->values();
+        return $slots->unique()->sort()->values();
     }
 
     /**
-     * Valida una cita. Devuelve el mensaje de error o null si es válida.
+     * Comprueba si se puede agendar la cita. Devuelve el motivo del rechazo,
+     * o null si la cita es válida.
      */
-    public function validate(Veterinarian $vet, int $petId, CarbonInterface $start, Service $service, ?int $ignoreAppointmentId = null): ?string
-    {
+    public function rejectionReason(
+        Veterinarian $vet,
+        int $petId,
+        CarbonInterface $start,
+        Service $service,
+        ?int $ignoreAppointmentId = null,
+    ): ?string {
         $end = $start->copy()->addMinutes($service->duration_minutes);
 
-        if (! $vet->active) {
-            return 'El veterinario seleccionado no está disponible.';
-        }
+        return match (true) {
+            ! $vet->active => 'El veterinario seleccionado no está disponible.',
+            ! $service->active => 'El servicio seleccionado no está disponible.',
+            ! $start->isFuture() => 'La cita debe programarse en una fecha y hora futura.',
+            ! $this->isWithinWorkingHours($vet, $start, $end) => 'El horario elegido está fuera del horario de atención del veterinario.',
+            $this->conflicts(Appointment::query()->forVeterinarian($vet), $start, $end, $ignoreAppointmentId) => 'El veterinario ya tiene una cita en ese horario. Elige otro.',
+            $this->conflicts(Appointment::query()->where('pet_id', $petId), $start, $end, $ignoreAppointmentId) => 'La mascota ya tiene otra cita en ese horario.',
+            default => null,
+        };
+    }
 
-        if ($start->lte(now())) {
-            return 'La cita debe programarse en una fecha y hora futura.';
-        }
-
-        $insideSchedule = $this->blocksFor($vet, $start)->contains(
-            fn (Schedule $b) => $start->gte($this->at($start, $b->start_time))
-                && $end->lte($this->at($start, $b->end_time))
+    private function isWithinWorkingHours(Veterinarian $vet, CarbonInterface $start, CarbonInterface $end): bool
+    {
+        return $this->workingBlocks($vet, $start)->contains(
+            fn (Schedule $block) => $start->gte($this->at($start, $block->start_time))
+                && $end->lte($this->at($start, $block->end_time))
         );
+    }
 
-        if (! $insideSchedule) {
-            return 'El horario elegido está fuera del horario de atención del veterinario.';
-        }
-
-        if (Appointment::overlapping($vet->id, $start, $end, $ignoreAppointmentId)->exists()) {
-            return 'El veterinario ya tiene una cita en ese horario. Elige otro.';
-        }
-
-        $petBusy = Appointment::query()
-            ->where('pet_id', $petId)
-            ->whereIn('status', Appointment::BLOCKING_STATUSES)
-            ->where('starts_at', '<', $end)
-            ->where('ends_at', '>', $start)
-            ->when($ignoreAppointmentId, fn ($q) => $q->whereKeyNot($ignoreAppointmentId))
+    /** @param  Builder<Appointment>  $query */
+    private function conflicts(Builder $query, CarbonInterface $start, CarbonInterface $end, ?int $ignoreId): bool
+    {
+        return $query->blocking()
+            ->overlapping($start, $end)
+            ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
             ->exists();
-
-        if ($petBusy) {
-            return 'La mascota ya tiene otra cita en ese horario.';
-        }
-
-        return null;
     }
 
     /** @return Collection<int, Schedule> */
-    private function blocksFor(Veterinarian $vet, CarbonInterface $date): Collection
+    private function workingBlocks(Veterinarian $vet, CarbonInterface $date): Collection
     {
         return $vet->schedules()->where('day_of_week', $date->dayOfWeek)->get();
     }
 
-    private function at(CarbonInterface $date, string $time): Carbon
+    private function at(CarbonInterface $date, string $time): CarbonImmutable
     {
-        return Carbon::parse($date->toDateString().' '.$time);
+        return CarbonImmutable::parse($date->toDateString().' '.$time);
     }
 }

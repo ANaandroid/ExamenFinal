@@ -3,9 +3,9 @@
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ auth()->user()->isClient() ? 'Mis citas' : 'Citas' }}</h2>
         <div class="flex gap-2">
-            @if (auth()->user()->isStaff())
+            @can('viewCalendar', \App\Models\Appointment::class)
                 <x-link-button variant="secondary" :href="route('appointments.calendar')">Ver calendario</x-link-button>
-            @endif
+            @endcan
             <x-link-button :href="route('appointments.create')">+ Nueva cita</x-link-button>
         </div>
     </x-slot>
@@ -24,8 +24,8 @@
                 <x-input-label for="status" value="Estado" />
                 <x-select id="status" name="status" class="mt-1">
                     <option value="">Todos</option>
-                    @foreach ($statuses as $value => $label)
-                        <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
+                    @foreach (\App\Enums\AppointmentStatus::cases() as $status)
+                        <option value="{{ $status->value }}" @selected(request('status') === $status->value)>{{ $status->label() }}</option>
                     @endforeach
                 </x-select>
             </div>

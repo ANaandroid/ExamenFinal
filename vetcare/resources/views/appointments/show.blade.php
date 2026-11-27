@@ -1,3 +1,5 @@
+@use('App\Enums\AppointmentStatus')
+
 <x-app-layout>
     <x-slot name="title">Cita #{{ $appointment->id }}</x-slot>
     <x-slot name="header">
@@ -25,7 +27,7 @@
                     <dt class="text-gray-500">Mascota</dt>
                     <dd class="font-medium">
                         <a href="{{ route('pets.show', $appointment->pet) }}" class="text-indigo-600 hover:underline">{{ $appointment->pet->name }}</a>
-                        <span class="text-gray-500">({{ $appointment->pet->species_label }}{{ $appointment->pet->breed ? ', '.$appointment->pet->breed : '' }})</span>
+                        <span class="text-gray-500">({{ $appointment->pet->species->label() }}{{ $appointment->pet->breed ? ', '.$appointment->pet->breed : '' }})</span>
                     </dd>
                     @if ($appointment->pet->allergies)
                         <dd class="mt-1 text-xs font-medium text-red-600">⚠ Alergias: {{ $appointment->pet->allergies }}</dd>
@@ -73,29 +75,29 @@
 
         <div class="space-y-6">
             @php
-                $user = auth()->user();
-                $transitions = collect($statuses)->except($appointment->status)
-                    ->filter(fn ($label, $status) => $user->can('changeStatus', [$appointment, $status]));
+                $transitions = collect(AppointmentStatus::cases())
+                    ->filter(fn (AppointmentStatus $status) => auth()->user()->can('changeStatus', [$appointment, $status]));
+                $canCancel = $transitions->contains(AppointmentStatus::Cancelled);
             @endphp
 
             @if ($transitions->isNotEmpty())
                 <x-card title="Acciones">
                     <div class="space-y-2" x-data="{ cancelling: false }">
-                        @foreach ($transitions->except('cancelada') as $status => $label)
+                        @foreach ($transitions->reject(AppointmentStatus::Cancelled) as $status)
                             <form method="POST" action="{{ route('appointments.status', $appointment) }}">
                                 @csrf
                                 @method('PATCH')
-                                <input type="hidden" name="status" value="{{ $status }}">
-                                <x-secondary-button type="submit" class="w-full justify-center">Marcar como {{ strtolower($label) }}</x-secondary-button>
+                                <input type="hidden" name="status" value="{{ $status->value }}">
+                                <x-secondary-button type="submit" class="w-full justify-center">Marcar como {{ mb_strtolower($status->label()) }}</x-secondary-button>
                             </form>
                         @endforeach
 
-                        @if ($transitions->has('cancelada'))
+                        @if ($canCancel)
                             <x-danger-button type="button" class="w-full justify-center" x-show="!cancelling" @click="cancelling = true">Cancelar cita</x-danger-button>
                             <form method="POST" action="{{ route('appointments.status', $appointment) }}" x-show="cancelling" x-cloak class="space-y-2">
                                 @csrf
                                 @method('PATCH')
-                                <input type="hidden" name="status" value="cancelada">
+                                <input type="hidden" name="status" value="{{ AppointmentStatus::Cancelled->value }}">
                                 <x-input-label for="cancellation_reason" value="Motivo de la cancelación" />
                                 <x-text-input id="cancellation_reason" name="cancellation_reason" class="block w-full" required />
                                 <div class="flex gap-2">

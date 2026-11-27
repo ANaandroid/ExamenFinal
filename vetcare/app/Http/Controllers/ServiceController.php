@@ -2,46 +2,60 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ServiceRequest;
 use App\Models\Service;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class ServiceController extends Controller
 {
     public function index(): View
     {
+        Gate::authorize('viewAny', Service::class);
+
         return view('services.index', [
-            'services' => Service::withCount('appointments')->orderBy('name')->get(),
+            'services' => Service::query()->withCount('appointments')->orderBy('name')->get(),
         ]);
     }
 
     public function create(): View
     {
-        return view('services.create', ['service' => new Service(['duration_minutes' => 30, 'active' => true])]);
+        Gate::authorize('create', Service::class);
+
+        return view('services.create', ['service' => new Service]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(ServiceRequest $request): RedirectResponse
     {
-        Service::create($this->validated($request));
+        Gate::authorize('create', Service::class);
 
-        return redirect()->route('services.index')->with('success', 'Servicio creado.');
+        Service::create($request->validated());
+
+        return to_route('services.index')->with('success', 'Servicio creado.');
     }
 
     public function edit(Service $service): View
     {
+        Gate::authorize('update', $service);
+
         return view('services.edit', compact('service'));
     }
 
-    public function update(Request $request, Service $service): RedirectResponse
+    public function update(ServiceRequest $request, Service $service): RedirectResponse
     {
-        $service->update($this->validated($request));
+        Gate::authorize('update', $service);
 
-        return redirect()->route('services.index')->with('success', 'Servicio actualizado.');
+        $service->update($request->validated());
+
+        return to_route('services.index')->with('success', 'Servicio actualizado.');
     }
 
     public function destroy(Service $service): RedirectResponse
     {
+        Gate::authorize('delete', $service);
+
+        // Un servicio con citas no se borra (rompería el historial): se desactiva.
         if ($service->appointments()->exists()) {
             $service->update(['active' => false]);
 
@@ -50,20 +64,6 @@ class ServiceController extends Controller
 
         $service->delete();
 
-        return redirect()->route('services.index')->with('success', 'Servicio eliminado.');
-    }
-
-    private function validated(Request $request): array
-    {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'description' => ['nullable', 'string', 'max:1000'],
-            'price' => ['required', 'numeric', 'min:0', 'max:99999'],
-            'duration_minutes' => ['required', 'integer', 'min:15', 'max:480'],
-        ]);
-
-        $data['active'] = $request->boolean('active');
-
-        return $data;
+        return to_route('services.index')->with('success', 'Servicio eliminado.');
     }
 }

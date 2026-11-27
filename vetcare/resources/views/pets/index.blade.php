@@ -10,8 +10,8 @@
             <x-text-input name="search" :value="request('search')" placeholder="{{ auth()->user()->isClient() ? 'Buscar mascota…' : 'Buscar mascota, raza o dueño…' }}" class="w-full sm:w-80" />
             <x-select name="species">
                 <option value="">Todas las especies</option>
-                @foreach ($species as $value => $label)
-                    <option value="{{ $value }}" @selected(request('species') === $value)>{{ $label }}</option>
+                @foreach (\App\Enums\PetSpecies::cases() as $species)
+                    <option value="{{ $species->value }}" @selected(request('species') === $species->value)>{{ $species->label() }}</option>
                 @endforeach
             </x-select>
             <x-secondary-button type="submit">Filtrar</x-secondary-button>

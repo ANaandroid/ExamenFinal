@@ -13,9 +13,9 @@ return new class extends Migration
             $table->foreignId('client_id')->constrained()->cascadeOnDelete();
             $table->uuid('uuid')->unique(); // para el código QR público
             $table->string('name');
-            $table->string('species', 30); // perro, gato, ave, conejo, reptil, otro
+            $table->string('species', 20); // App\Enums\PetSpecies
             $table->string('breed')->nullable();
-            $table->enum('sex', ['macho', 'hembra']);
+            $table->string('sex', 10); // App\Enums\PetSex
             $table->date('birth_date')->nullable();
             $table->decimal('weight', 6, 2)->nullable(); // kg
             $table->string('color')->nullable();

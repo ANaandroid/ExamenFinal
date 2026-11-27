@@ -2,34 +2,38 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PetSpecies;
+use App\Http\Requests\PetRequest;
 use App\Models\Client;
 use App\Models\Pet;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class PetController extends Controller
 {
+    private const PHOTO_DIRECTORY = 'pets';
+
+    private const RECENT_APPOINTMENTS = 10;
+
     public function index(Request $request): View
     {
+        Gate::authorize('viewAny', Pet::class);
+
         $pets = Pet::query()
             ->visibleTo($request->user())
             ->with('client')
-            ->when($request->filled('search'), function ($q) use ($request) {
-                $term = $request->search;
-                $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")
-                    ->orWhere('breed', 'like', "%{$term}%")
-                    ->orWhereHas('client', fn ($c) => $c->search($term)));
-            })
-            ->when($request->filled('species'), fn ($q) => $q->where('species', $request->species))
+            ->search($request->input('search'))
+            ->when($request->filled('species'), fn ($q) => $q->where('species', $request->enum('species', PetSpecies::class)))
             ->orderBy('name')
             ->paginate(12)
             ->withQueryString();
 
-        return view('pets.index', ['pets' => $pets, 'species' => Pet::SPECIES]);
+        return view('pets.index', compact('pets'));
     }
 
     public function create(Request $request): View
@@ -37,39 +41,33 @@ class PetController extends Controller
         Gate::authorize('create', Pet::class);
 
         return view('pets.create', [
-            'pet' => new Pet(['client_id' => $request->integer('client_id') ?: null, 'sex' => 'macho']),
+            'pet' => new Pet(['client_id' => $request->integer('client_id') ?: null]),
             'clients' => $this->clientOptions($request),
-            'species' => Pet::SPECIES,
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(PetRequest $request): RedirectResponse
     {
         Gate::authorize('create', Pet::class);
 
-        $data = $this->validated($request);
-        $data['photo_path'] = $request->file('photo')?->store('pets', 'public');
-        unset($data['photo']);
+        $pet = Pet::create([
+            ...$request->petAttributes(),
+            'photo_path' => $this->storePhoto($request->file('photo')),
+        ]);
 
-        $pet = Pet::create($data);
-
-        return redirect()->route('pets.show', $pet)->with('success', "{$pet->name} fue registrado correctamente.");
+        return to_route('pets.show', $pet)->with('success', "{$pet->name} fue registrado correctamente.");
     }
 
     public function show(Pet $pet): View
     {
         Gate::authorize('view', $pet);
 
-        $pet->load([
-            'client',
-            'vaccinations.veterinarian.user',
-            'medicalRecords.veterinarian.user',
-        ]);
+        $pet->load(['client', 'vaccinations.veterinarian.user', 'medicalRecords.veterinarian.user']);
 
         $appointments = $pet->appointments()
             ->with(['service', 'veterinarian.user'])
             ->latest('starts_at')
-            ->limit(10)
+            ->limit(self::RECENT_APPOINTMENTS)
             ->get();
 
         return view('pets.show', compact('pet', 'appointments'));
@@ -82,73 +80,58 @@ class PetController extends Controller
         return view('pets.edit', [
             'pet' => $pet,
             'clients' => $this->clientOptions($request),
-            'species' => Pet::SPECIES,
         ]);
     }
 
-    public function update(Request $request, Pet $pet): RedirectResponse
+    public function update(PetRequest $request, Pet $pet): RedirectResponse
     {
         Gate::authorize('update', $pet);
 
-        $data = $this->validated($request);
+        $attributes = $request->petAttributes();
 
         if ($request->hasFile('photo')) {
-            if ($pet->photo_path) {
-                Storage::disk('public')->delete($pet->photo_path);
-            }
-            $data['photo_path'] = $request->file('photo')->store('pets', 'public');
+            $this->deletePhoto($pet);
+            $attributes['photo_path'] = $this->storePhoto($request->file('photo'));
         }
-        unset($data['photo']);
 
-        $pet->update($data);
+        $pet->update($attributes);
 
-        return redirect()->route('pets.show', $pet)->with('success', 'Datos de la mascota actualizados.');
+        return to_route('pets.show', $pet)->with('success', 'Datos de la mascota actualizados.');
     }
 
     public function destroy(Pet $pet): RedirectResponse
     {
         Gate::authorize('delete', $pet);
 
+        // Borrado lógico: se conserva la foto y el historial por si se restaura.
         $pet->delete();
 
-        return redirect()->route('pets.index')->with('success', 'Mascota eliminada.');
+        return to_route('pets.index')->with('success', 'Mascota eliminada.');
     }
 
-    private function validated(Request $request): array
+    private function storePhoto(?UploadedFile $photo): ?string
     {
-        $user = $request->user();
+        return $photo?->store(self::PHOTO_DIRECTORY, 'public') ?: null;
+    }
 
-        // El cliente solo puede registrar mascotas a su propio nombre.
-        if ($user->isClient()) {
-            $request->merge(['client_id' => $user->client?->id]);
+    private function deletePhoto(Pet $pet): void
+    {
+        if ($pet->photo_path) {
+            Storage::disk('public')->delete($pet->photo_path);
+        }
+    }
+
+    /**
+     * Lista de dueños para el selector (solo la ve el personal).
+     *
+     * @return Collection<int, Client>
+     */
+    private function clientOptions(Request $request): Collection
+    {
+        if (! $request->user()->isStaff()) {
+            return new Collection;
         }
 
-        $data = $request->validate([
-            'client_id' => ['required', Rule::exists('clients', 'id')->whereNull('deleted_at')],
-            'name' => ['required', 'string', 'max:100'],
-            'species' => ['required', Rule::in(array_keys(Pet::SPECIES))],
-            'breed' => ['nullable', 'string', 'max:100'],
-            'sex' => ['required', Rule::in(['macho', 'hembra'])],
-            'birth_date' => ['nullable', 'date', 'before_or_equal:today'],
-            'weight' => ['nullable', 'numeric', 'min:0', 'max:999'],
-            'color' => ['nullable', 'string', 'max:50'],
-            'sterilized' => ['boolean'],
-            'allergies' => ['nullable', 'string', 'max:1000'],
-            'notes' => ['nullable', 'string', 'max:2000'],
-            'deceased' => ['boolean'],
-            'photo' => ['nullable', 'image', 'max:2048'],
-        ]);
-
-        $data['sterilized'] = $request->boolean('sterilized');
-        $data['deceased'] = $user->isStaff() && $request->boolean('deceased');
-
-        return $data;
-    }
-
-    private function clientOptions(Request $request)
-    {
-        return $request->user()->isStaff()
-            ? Client::orderBy('last_name')->get(['id', 'first_name', 'last_name', 'document_number'])
-            : collect();
+        return Client::query()->orderBy('last_name')->get(['id', 'first_name', 'last_name', 'document_number']);
     }
 }

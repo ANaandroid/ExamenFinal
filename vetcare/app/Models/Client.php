@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Database\Factories\ClientFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,8 +12,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * Dueño de una o varias mascotas. Puede tener (o no) una cuenta de usuario
+ * para entrar al portal del cliente.
+ */
 class Client extends Model
 {
+    /** @use HasFactory<ClientFactory> */
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
@@ -19,33 +26,42 @@ class Client extends Model
         'phone', 'email', 'address', 'notes',
     ];
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasMany<Pet, $this> */
     public function pets(): HasMany
     {
         return $this->hasMany(Pet::class);
     }
 
+    /** @return HasManyThrough<Appointment, Pet, $this> */
     public function appointments(): HasManyThrough
     {
         return $this->hasManyThrough(Appointment::class, Pet::class);
     }
 
-    public function getFullNameAttribute(): string
+    /** @return Attribute<string, never> */
+    protected function fullName(): Attribute
     {
-        return "{$this->first_name} {$this->last_name}";
+        return Attribute::get(fn () => "{$this->first_name} {$this->last_name}");
     }
 
-    public function scopeSearch(Builder $query, ?string $term): Builder
+    /**
+     * Busca por nombre, documento, teléfono o correo.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeSearch(Builder $query, ?string $term): void
     {
-        if (! $term) {
-            return $query;
+        if (blank($term)) {
+            return;
         }
 
-        return $query->where(function (Builder $q) use ($term) {
+        $query->where(function (Builder $q) use ($term) {
             $q->where('first_name', 'like', "%{$term}%")
                 ->orWhere('last_name', 'like', "%{$term}%")
                 ->orWhere('document_number', 'like', "%{$term}%")

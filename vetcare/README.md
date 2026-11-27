@@ -34,9 +34,13 @@ registrado a esa persona con el mismo correo, la cuenta se vincula automáticame
 - **Panel** del personal (citas de hoy, ingresos del mes, vacunas por vencer) y
   **portal del cliente** (próximas citas, recordatorio de vacunas, mis mascotas).
 - Base de datos lista para **historia clínica**, **vacunas** y **recetas**.
-- Pruebas automatizadas de la lógica de reservas.
+- Pruebas automatizadas de reservas, permisos y pantallas.
 
 ## Instalación
+
+Rápida: `composer setup` (instala todo, crea la base de datos con datos de demostración y compila los assets).
+
+Paso a paso:
 
 ```bash
 cd vetcare
@@ -85,29 +89,87 @@ Contraseña de todos: **`password`**
 | Veterinario | vet2@vetcare.test |
 | Cliente | cliente@vetcare.test |
 
-## Pruebas
+## Pruebas y calidad
 
 ```bash
-php artisan test
+php artisan test     # 61 pruebas automatizadas
+composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
+composer format      # corrige el formato automáticamente
 ```
 
-## Estructura principal
+En GitHub, cada push que cambie `vetcare/` ejecuta el formato, las pruebas y la compilación
+de los assets (`.github/workflows/vetcare.yml`).
+
+## Arquitectura
+
+```
+Petición HTTP
+   │
+   ▼
+routes/web.php ──► Form Request (valida los datos)
+   │
+   ▼
+Controller (delgado) ──► Policy (¿tiene permiso?)
+   │
+   ▼
+Service (reglas de negocio) ──► Model + Scopes (consultas) ──► Base de datos
+   │
+   ▼
+Vista Blade / JSON (Resource)
+```
 
 ```
 app/
-  Models/            Client, Pet, Veterinarian, Schedule, Service, Appointment,
-                     MedicalRecord, Vaccination, Prescription, PrescriptionItem
-  Services/AppointmentScheduler.php   Reglas de la agenda (horarios libres y cruces)
-  Http/Controllers/  Appointment, Client, Pet, Service, Dashboard
-  Http/Requests/AppointmentRequest.php
-  Policies/          Permisos de citas y mascotas
+  Enums/             UserRole, AppointmentStatus, PetSpecies, PetSex, VaccinationType
+  Data/              AppointmentData (DTO: datos ya validados de una cita)
+  Services/
+    AppointmentScheduler.php       Disponibilidad: horarios libres y cruces (solo lectura)
+    AppointmentBookingService.php  Reservar, reprogramar y cambiar estado (con transacción)
+    ClientRegistrationService.php  Registro de clientes desde el portal
+  Http/
+    Controllers/     Delgados: autorizan, delegan y responden
+    Requests/        Validación de cada formulario
+    Resources/       CalendarEventResource (formato JSON para FullCalendar)
+  Policies/          Permisos por modelo: Appointment, Client, Pet, Service
+  Models/            Relaciones, casts a enums y scopes de consulta reutilizables
+config/vetcare.php   Reglas configurables (moneda, minutos por turno, alertas de vacunas)
 database/
   migrations/        Tablas del sistema
+  factories/         Datos falsos para pruebas
   seeders/           Roles y datos de demostración
-resources/views/     Vistas Blade (appointments, clients, pets, services)
+resources/views/     Vistas Blade y componentes reutilizables
 resources/js/calendar.js   Agenda con FullCalendar
-tests/Feature/AppointmentBookingTest.php
+tests/
+  Feature/           Pruebas de reservas, permisos, clientes, mascotas, servicios y pantallas
+  Unit/              Pruebas de reglas puras (enums)
 ```
+
+## Buenas prácticas aplicadas
+
+- **Responsabilidad única:** el controlador no contiene reglas de negocio; validación en
+  *Form Requests*, permisos en *Policies*, lógica en *Services* y consultas en *scopes*.
+- **Sin valores mágicos:** estados, roles, especies, etc. son **enums** de PHP con su etiqueta
+  y su lógica (`AppointmentStatus::isOpen()`, `blocking()`…). Los números de negocio son
+  constantes con nombre o están en `config/vetcare.php`.
+- **No repetir código (DRY):** formularios parciales (`_form`), componentes Blade
+  (`x-card`, `x-status-badge`, `x-select`…), scopes reutilizables (`visibleTo`, `search`,
+  `blocking`, `upcoming`…) y un *trait* de ayuda para las pruebas.
+- **Seguridad:**
+  - Cada acción pasa por una *Policy*.
+  - El cliente solo ve y modifica lo suyo; aunque envíe el id de otro dueño, se ignora.
+  - Las consultas usan Eloquent, así que no hay SQL armado a mano.
+  - CSRF en todos los formularios; Blade escapa automáticamente lo que se muestra.
+  - Contraseñas encriptadas y política de contraseñas más estricta en producción.
+- **Integridad de datos:**
+  - Reservas dentro de una transacción con bloqueo del veterinario: dos personas no pueden tomar el mismo horario a la vez.
+  - Se guarda el precio vigente al reservar.
+  - Clientes y mascotas usan borrado lógico.
+  - Un servicio con citas se desactiva en lugar de borrarse.
+- **Modo estricto de Eloquent** en desarrollo: detecta consultas N+1 y atributos inexistentes.
+- **Fechas inmutables** (`CarbonImmutable`): evitan modificar una fecha por accidente.
+- **Código en inglés y textos en español:** las clases y variables siguen las convenciones de
+  Laravel, y lo que ve el usuario está en español (`lang/es`).
+- **Pruebas automatizadas** y **formato estándar** verificados en integración continua.
 
 ## Próximas etapas
 

@@ -2,11 +2,11 @@
     $user = Auth::user();
     $links = [
         ['route' => 'dashboard', 'match' => 'dashboard', 'label' => $user->isClient() ? 'Inicio' : 'Panel', 'show' => true],
-        ['route' => 'appointments.calendar', 'match' => 'appointments.calendar', 'label' => 'Agenda', 'show' => $user->isStaff()],
+        ['route' => 'appointments.calendar', 'match' => 'appointments.calendar', 'label' => 'Agenda', 'show' => $user->can('viewCalendar', \App\Models\Appointment::class)],
         ['route' => 'appointments.index', 'match' => 'appointments.index|appointments.show|appointments.create|appointments.edit', 'label' => $user->isClient() ? 'Mis citas' : 'Citas', 'show' => true],
-        ['route' => 'clients.index', 'match' => 'clients.*', 'label' => 'Clientes', 'show' => $user->isStaff()],
+        ['route' => 'clients.index', 'match' => 'clients.*', 'label' => 'Clientes', 'show' => $user->can('viewAny', \App\Models\Client::class)],
         ['route' => 'pets.index', 'match' => 'pets.*', 'label' => $user->isClient() ? 'Mis mascotas' : 'Mascotas', 'show' => true],
-        ['route' => 'services.index', 'match' => 'services.*', 'label' => 'Servicios', 'show' => $user->hasRole('admin')],
+        ['route' => 'services.index', 'match' => 'services.*', 'label' => 'Servicios', 'show' => $user->can('viewAny', \App\Models\Service::class)],
     ];
     $isActive = fn ($match) => collect(explode('|', $match))->contains(fn ($m) => request()->routeIs($m));
 @endphp
@@ -39,7 +39,7 @@
                         <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
                             <div class="text-right">
                                 <div>{{ $user->name }}</div>
-                                <div class="text-xs text-indigo-600 capitalize">{{ $user->getRoleNames()->first() }}</div>
+                                <div class="text-xs text-indigo-600">{{ $user->role()?->label() }}</div>
                             </div>
                             <div class="ms-1">
                                 <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">

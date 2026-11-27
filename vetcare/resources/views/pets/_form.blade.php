@@ -26,8 +26,8 @@
         <x-input-label for="species" value="Especie *" />
         <x-select id="species" name="species" class="mt-1 block w-full" required>
             <option value="">Selecciona…</option>
-            @foreach ($species as $value => $label)
-                <option value="{{ $value }}" @selected(old('species', $pet->species) === $value)>{{ $label }}</option>
+            @foreach (\App\Enums\PetSpecies::cases() as $species)
+                <option value="{{ $species->value }}" @selected(old('species', $pet->species?->value) === $species->value)>{{ $species->label() }}</option>
             @endforeach
         </x-select>
         <x-input-error :messages="$errors->get('species')" class="mt-2" />
@@ -40,10 +40,10 @@
     <div>
         <x-input-label value="Sexo *" />
         <div class="mt-2 flex gap-6">
-            @foreach (['macho' => 'Macho', 'hembra' => 'Hembra'] as $value => $label)
+            @foreach (\App\Enums\PetSex::cases() as $sex)
                 <label class="inline-flex items-center gap-2">
-                    <input type="radio" name="sex" value="{{ $value }}" class="text-indigo-600 focus:ring-indigo-500" @checked(old('sex', $pet->sex) === $value)>
-                    <span class="text-sm">{{ $label }}</span>
+                    <input type="radio" name="sex" value="{{ $sex->value }}" class="text-indigo-600 focus:ring-indigo-500" @checked(old('sex', $pet->sex?->value) === $sex->value)>
+                    <span class="text-sm">{{ $sex->label() }}</span>
                 </label>
             @endforeach
         </div>

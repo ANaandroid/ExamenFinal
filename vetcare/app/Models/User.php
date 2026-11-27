@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -18,11 +19,6 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable;
 
-    public const ROLE_ADMIN = 'admin';
-    public const ROLE_VET = 'veterinario';
-    public const ROLE_RECEPTION = 'recepcionista';
-    public const ROLE_CLIENT = 'cliente';
-
     protected function casts(): array
     {
         return [
@@ -32,24 +28,48 @@ class User extends Authenticatable
         ];
     }
 
+    /** @return HasOne<Veterinarian, $this> */
     public function veterinarian(): HasOne
     {
         return $this->hasOne(Veterinarian::class);
     }
 
+    /** @return HasOne<Client, $this> */
     public function client(): HasOne
     {
         return $this->hasOne(Client::class);
     }
 
-    /** Personal de la clínica (no cliente). */
+    /** Rol principal del usuario (cada usuario tiene uno solo). */
+    public function role(): ?UserRole
+    {
+        return UserRole::tryFrom((string) $this->getRoleNames()->first());
+    }
+
+    /** Personal de la clínica: administrador, veterinario o recepcionista. */
     public function isStaff(): bool
     {
-        return $this->hasAnyRole([self::ROLE_ADMIN, self::ROLE_VET, self::ROLE_RECEPTION]);
+        return $this->hasAnyRole(UserRole::staff());
+    }
+
+    /** Administrador o recepcionista. */
+    public function isFrontDesk(): bool
+    {
+        return $this->hasAnyRole(UserRole::frontDesk());
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->hasRole(UserRole::Admin);
+    }
+
+    public function isVeterinarian(): bool
+    {
+        return $this->hasRole(UserRole::Veterinarian);
     }
 
     public function isClient(): bool
     {
-        return $this->hasRole(self::ROLE_CLIENT);
+        return $this->hasRole(UserRole::Client);
     }
 }

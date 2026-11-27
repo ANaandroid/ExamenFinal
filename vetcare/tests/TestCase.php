@@ -11,4 +11,12 @@ abstract class TestCase extends BaseTestCase
     protected bool $seed = true;
 
     protected string $seeder = RoleSeeder::class;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Las pruebas no necesitan los assets compilados de Vite.
+        $this->withoutVite();
+    }
 }

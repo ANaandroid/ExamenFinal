@@ -11,7 +11,7 @@
                     @if ($pet->deceased) <span class="text-sm font-normal text-gray-400">(fallecido)</span> @endif
                 </h2>
                 <p class="text-sm text-gray-500">
-                    {{ $pet->species_label }}{{ $pet->breed ? ' · '.$pet->breed : '' }} · {{ ucfirst($pet->sex) }}
+                    {{ $pet->species->label() }}{{ $pet->breed ? ' · '.$pet->breed : '' }} · {{ $pet->sex->label() }}
                     @if ($pet->age) · {{ $pet->age }} @endif
                 </p>
             </div>
@@ -73,12 +73,12 @@
                                 <tr>
                                     <td class="px-6 py-3">
                                         <span class="font-medium">{{ $v->name }}</span>
-                                        <span class="ms-1 text-xs text-gray-400">{{ $v->type === 'desparasitacion' ? 'Desparasitación' : 'Vacuna' }}</span>
+                                        <span class="ms-1 text-xs text-gray-400">{{ $v->type->label() }}</span>
                                     </td>
                                     <td class="px-6 py-3">{{ $v->applied_at->format('d/m/Y') }}</td>
                                     <td class="px-6 py-3">
                                         @if ($v->next_dose_at)
-                                            <span @class(['font-medium', 'text-red-600' => $v->next_dose_at->isPast(), 'text-amber-600' => $v->next_dose_at->isFuture() && now()->diffInDays($v->next_dose_at) <= 15])>
+                                            <span @class(['font-medium', 'text-red-600' => $v->isOverdue(), 'text-amber-600' => $v->isDueWithin(config('vetcare.vaccine_alert_days.staff'))])>
                                                 {{ $v->next_dose_at->format('d/m/Y') }}
                                             </span>
                                         @else

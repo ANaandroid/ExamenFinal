@@ -2,119 +2,94 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AppointmentStatus;
 use App\Http\Requests\AppointmentRequest;
+use App\Http\Requests\AvailableSlotsRequest;
+use App\Http\Requests\UpdateAppointmentStatusRequest;
+use App\Http\Resources\CalendarEventResource;
 use App\Models\Appointment;
 use App\Models\Pet;
 use App\Models\Service;
-use App\Models\User;
 use App\Models\Veterinarian;
+use App\Services\AppointmentBookingService;
 use App\Services\AppointmentScheduler;
-use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class AppointmentController extends Controller
 {
+    public function __construct(private readonly AppointmentBookingService $booking) {}
+
     public function index(Request $request): View
     {
         $user = $request->user();
 
-        // Al veterinario se le muestran por defecto solo sus citas.
-        $vetFilter = $request->input('veterinarian_id');
-        if ($vetFilter === null && $user->hasRole(User::ROLE_VET) && $user->veterinarian) {
-            $vetFilter = $user->veterinarian->id;
-        }
+        // Al veterinario se le muestran por defecto solo sus citas ("0" = todos).
+        $vetFilter = $request->input('veterinarian_id', $user->veterinarian?->id);
+        $showHistory = $request->boolean('history');
 
         $appointments = Appointment::query()
             ->visibleTo($user)
             ->with(['pet.client', 'veterinarian.user', 'service'])
-            ->when($request->filled('date'), fn ($q) => $q->whereDate('starts_at', $request->date))
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
-            ->when($vetFilter, fn ($q) => $q->where('veterinarian_id', $vetFilter))
-            ->when($request->filled('search'), function ($q) use ($request) {
-                $term = $request->search;
-                $q->whereHas('pet', fn ($p) => $p->where(fn ($w) => $w->where('name', 'like', "%{$term}%")
-                    ->orWhereHas('client', fn ($c) => $c->search($term))));
-            })
-            ->when(! $request->filled('date') && ! $request->boolean('history'),
-                fn ($q) => $q->where('starts_at', '>=', today()))
-            ->orderBy('starts_at', $request->boolean('history') ? 'desc' : 'asc')
+            ->search($request->input('search'))
+            ->forVeterinarian((int) $vetFilter ?: null)
+            ->when($request->filled('date'), fn ($q) => $q->whereDate('starts_at', $request->date('date')))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->enum('status', AppointmentStatus::class)))
+            ->when(! $request->filled('date') && ! $showHistory, fn ($q) => $q->where('starts_at', '>=', today()))
+            ->orderBy('starts_at', $showHistory ? 'desc' : 'asc')
             ->paginate(15)
             ->withQueryString();
 
         return view('appointments.index', [
             'appointments' => $appointments,
-            'veterinarians' => Veterinarian::with('user')->where('active', true)->get(),
-            'statuses' => Appointment::STATUSES,
-            'vetFilter' => $vetFilter,
+            'veterinarians' => $this->veterinarians(),
+            'vetFilter' => (int) $vetFilter,
         ]);
     }
 
     public function calendar(): View
     {
-        return view('appointments.calendar', [
-            'veterinarians' => Veterinarian::with('user')->where('active', true)->get(),
-        ]);
+        Gate::authorize('viewCalendar', Appointment::class);
+
+        return view('appointments.calendar', ['veterinarians' => $this->veterinarians()]);
     }
 
-    /** Eventos para FullCalendar. */
+    /** Eventos para FullCalendar (espera una lista simple, sin la clave "data"). */
     public function events(Request $request): JsonResponse
     {
-        $request->validate([
+        $range = $request->validate([
             'start' => ['required', 'date'],
-            'end' => ['required', 'date'],
+            'end' => ['required', 'date', 'after:start'],
             'veterinarian_id' => ['nullable', 'integer'],
         ]);
 
-        $user = $request->user();
-
-        $events = Appointment::query()
-            ->visibleTo($user)
+        $appointments = Appointment::query()
+            ->visibleTo($request->user())
             ->with(['pet', 'service', 'veterinarian.user'])
+            ->forVeterinarian((int) ($range['veterinarian_id'] ?? 0) ?: null)
+            ->where('status', '!=', AppointmentStatus::Cancelled)
             ->whereBetween('starts_at', [
-                Carbon::parse($request->start)->format('Y-m-d H:i:s'),
-                Carbon::parse($request->end)->format('Y-m-d H:i:s'),
+                CarbonImmutable::parse($range['start'])->format('Y-m-d H:i:s'),
+                CarbonImmutable::parse($range['end'])->format('Y-m-d H:i:s'),
             ])
-            ->where('status', '!=', Appointment::STATUS_CANCELLED)
-            ->when($request->filled('veterinarian_id'), fn ($q) => $q->where('veterinarian_id', $request->veterinarian_id))
-            ->get()
-            ->map(fn (Appointment $a) => [
-                'id' => $a->id,
-                'title' => "{$a->pet->name} · {$a->service->name}",
-                // Hora local de la clínica, sin zona horaria (el calendario usa timeZone: 'UTC' = "tal cual").
-                'start' => $a->starts_at->format('Y-m-d\\TH:i:s'),
-                'end' => $a->ends_at->format('Y-m-d\\TH:i:s'),
-                'url' => route('appointments.show', $a),
-                'backgroundColor' => $a->status === Appointment::STATUS_DONE ? '#9ca3af' : $a->veterinarian->color,
-                'borderColor' => $a->veterinarian->color,
-                'extendedProps' => [
-                    'veterinarian' => $a->veterinarian->name,
-                    'status' => $a->status_label,
-                ],
-            ]);
+            ->get();
 
-        return response()->json($events);
+        return response()->json(CalendarEventResource::collection($appointments)->resolve($request));
     }
 
-    /** Horarios disponibles (usado por el formulario con AJAX). */
-    public function slots(Request $request, AppointmentScheduler $scheduler): JsonResponse
+    /** Horarios disponibles (los consulta el formulario de reserva). */
+    public function slots(AvailableSlotsRequest $request, AppointmentScheduler $scheduler): JsonResponse
     {
-        $data = $request->validate([
-            'veterinarian_id' => ['required', 'integer', 'exists:veterinarians,id'],
-            'service_id' => ['required', 'integer', 'exists:services,id'],
-            'date' => ['required', 'date_format:Y-m-d'],
-            'ignore' => ['nullable', 'integer'],
-        ]);
-
         $slots = $scheduler->availableSlots(
-            Veterinarian::findOrFail($data['veterinarian_id']),
-            Carbon::parse($data['date']),
-            Service::findOrFail($data['service_id']),
-            $data['ignore'] ?? null,
+            Veterinarian::findOrFail($request->integer('veterinarian_id')),
+            CarbonImmutable::parse($request->string('date')),
+            Service::findOrFail($request->integer('service_id')),
+            $request->integer('ignore') ?: null,
         );
 
         return response()->json(['slots' => $slots]);
@@ -124,38 +99,22 @@ class AppointmentController extends Controller
     {
         Gate::authorize('create', Appointment::class);
 
-        return view('appointments.create', $this->formData($request) + [
-            'appointment' => new Appointment([
-                'pet_id' => $request->integer('pet_id') ?: null,
-                'veterinarian_id' => $request->integer('veterinarian_id') ?: null,
-            ]),
-            'selectedDate' => $request->input('date', today()->toDateString()),
+        $appointment = new Appointment([
+            'pet_id' => $request->integer('pet_id') ?: null,
+            'veterinarian_id' => $request->integer('veterinarian_id') ?: null,
         ]);
+
+        return view('appointments.create', $this->formData($request, $appointment, $request->input('date', today()->toDateString())));
     }
 
     public function store(AppointmentRequest $request): RedirectResponse
     {
         Gate::authorize('create', Appointment::class);
 
-        $service = Service::findOrFail($request->integer('service_id'));
-        $start = $request->startsAt();
+        $appointment = $this->booking->book($request->toData(), $request->user());
 
-        $appointment = Appointment::create([
-            'pet_id' => $request->integer('pet_id'),
-            'veterinarian_id' => $request->integer('veterinarian_id'),
-            'service_id' => $service->id,
-            'created_by' => $request->user()->id,
-            'starts_at' => $start,
-            'ends_at' => $start->copy()->addMinutes($service->duration_minutes),
-            // Las citas que reserva el personal quedan confirmadas; las del cliente, pendientes.
-            'status' => $request->user()->isStaff() ? Appointment::STATUS_CONFIRMED : Appointment::STATUS_PENDING,
-            'reason' => $request->reason,
-            'notes' => $request->notes,
-            'price' => $service->price,
-        ]);
-
-        return redirect()->route('appointments.show', $appointment)
-            ->with('success', 'Cita reservada para el '.$start->translatedFormat('l d \d\e F \a \l\a\s H:i').'.');
+        return to_route('appointments.show', $appointment)
+            ->with('success', 'Cita reservada para el '.$appointment->starts_at->translatedFormat('l d \d\e F \a \l\a\s H:i').'.');
     }
 
     public function show(Appointment $appointment): View
@@ -164,58 +123,34 @@ class AppointmentController extends Controller
 
         $appointment->load(['pet.client', 'veterinarian.user', 'service', 'creator']);
 
-        return view('appointments.show', [
-            'appointment' => $appointment,
-            'statuses' => Appointment::STATUSES,
-        ]);
+        return view('appointments.show', compact('appointment'));
     }
 
     public function edit(Request $request, Appointment $appointment): View
     {
         Gate::authorize('update', $appointment);
 
-        return view('appointments.edit', $this->formData($request) + [
-            'appointment' => $appointment,
-            'selectedDate' => $appointment->starts_at->toDateString(),
-        ]);
+        return view('appointments.edit', $this->formData($request, $appointment, $appointment->starts_at->toDateString()));
     }
 
     public function update(AppointmentRequest $request, Appointment $appointment): RedirectResponse
     {
         Gate::authorize('update', $appointment);
 
-        $service = Service::findOrFail($request->integer('service_id'));
-        $start = $request->startsAt();
+        $this->booking->reschedule($appointment, $request->toData());
 
-        $appointment->update([
-            'pet_id' => $request->integer('pet_id'),
-            'veterinarian_id' => $request->integer('veterinarian_id'),
-            'service_id' => $service->id,
-            'starts_at' => $start,
-            'ends_at' => $start->copy()->addMinutes($service->duration_minutes),
-            'reason' => $request->reason,
-            'notes' => $request->notes,
-            'price' => $service->price,
-        ]);
-
-        return redirect()->route('appointments.show', $appointment)->with('success', 'Cita actualizada.');
+        return to_route('appointments.show', $appointment)->with('success', 'Cita actualizada.');
     }
 
-    public function updateStatus(Request $request, Appointment $appointment): RedirectResponse
+    public function updateStatus(UpdateAppointmentStatusRequest $request, Appointment $appointment): RedirectResponse
     {
-        $data = $request->validate([
-            'status' => ['required', Rule::in(array_keys(Appointment::STATUSES))],
-            'cancellation_reason' => ['nullable', 'required_if:status,'.Appointment::STATUS_CANCELLED, 'string', 'max:255'],
-        ]);
+        $status = $request->status();
 
-        Gate::authorize('changeStatus', [$appointment, $data['status']]);
+        Gate::authorize('changeStatus', [$appointment, $status]);
 
-        $appointment->update([
-            'status' => $data['status'],
-            'cancellation_reason' => $data['status'] === Appointment::STATUS_CANCELLED ? $data['cancellation_reason'] : null,
-        ]);
+        $this->booking->changeStatus($appointment, $status, $request->input('cancellation_reason'));
 
-        return back()->with('success', 'Estado de la cita: '.Appointment::STATUSES[$data['status']].'.');
+        return back()->with('success', "Estado de la cita: {$status->label()}.");
     }
 
     public function destroy(Appointment $appointment): RedirectResponse
@@ -224,15 +159,24 @@ class AppointmentController extends Controller
 
         $appointment->delete();
 
-        return redirect()->route('appointments.index')->with('success', 'Cita eliminada.');
+        return to_route('appointments.index')->with('success', 'Cita eliminada.');
     }
 
-    private function formData(Request $request): array
+    /** @return array<string, mixed> */
+    private function formData(Request $request, Appointment $appointment, string $selectedDate): array
     {
         return [
-            'pets' => Pet::visibleTo($request->user())->with('client')->where('deceased', false)->orderBy('name')->get(),
-            'veterinarians' => Veterinarian::with('user')->where('active', true)->get(),
-            'services' => Service::active()->orderBy('name')->get(),
+            'appointment' => $appointment,
+            'selectedDate' => $selectedDate,
+            'pets' => Pet::query()->visibleTo($request->user())->alive()->with('client')->orderBy('name')->get(),
+            'veterinarians' => $this->veterinarians(),
+            'services' => Service::query()->active()->orderBy('name')->get(),
         ];
+    }
+
+    /** @return Collection<int, Veterinarian> */
+    private function veterinarians(): Collection
+    {
+        return Veterinarian::query()->active()->with('user')->get();
     }
 }

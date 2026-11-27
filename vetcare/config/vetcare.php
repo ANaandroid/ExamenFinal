@@ -1,6 +1,23 @@
 <?php
 
+/*
+|--------------------------------------------------------------------------
+| Configuración de la clínica
+|--------------------------------------------------------------------------
+| Reglas de negocio que pueden cambiar según la veterinaria. Se leen con
+| config('vetcare.clave') y se pueden sobrescribir desde el archivo .env.
+*/
+
 return [
     // Símbolo de moneda que se muestra en precios y reportes (ej. "S/", "$", "Bs", "Q").
     'currency' => env('VETCARE_CURRENCY', 'S/'),
+
+    // Cada cuántos minutos se ofrece un horario al reservar una cita.
+    'slot_minutes' => (int) env('VETCARE_SLOT_MINUTES', 30),
+
+    // Días de anticipación para avisar que una vacuna está por vencer.
+    'vaccine_alert_days' => [
+        'staff' => 15,
+        'client' => 30,
+    ],
 ];

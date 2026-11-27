@@ -2,22 +2,26 @@
 
 namespace App\Http\Requests;
 
+use App\Data\AppointmentData;
 use App\Models\Pet;
-use App\Models\Service;
-use App\Models\Veterinarian;
-use App\Services\AppointmentScheduler;
-use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
+/**
+ * Datos para reservar o reprogramar una cita. La disponibilidad del horario
+ * se valida en AppointmentBookingService (dentro de una transacción).
+ */
 class AppointmentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // la autorización se hace con AppointmentPolicy en el controlador
+        // La autorización se hace con AppointmentPolicy en el controlador.
+        return true;
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [
@@ -31,38 +35,34 @@ class AppointmentRequest extends FormRequest
         ];
     }
 
+    /** @return list<callable(Validator): void> */
     public function after(): array
     {
         return [
             function (Validator $validator) {
-                if ($validator->errors()->isNotEmpty()) {
+                if ($validator->errors()->has('pet_id')) {
                     return;
                 }
 
-                $pet = Pet::visibleTo($this->user())->find($this->integer('pet_id'));
-                if (! $pet) {
+                // Un cliente solo puede reservar para sus propias mascotas.
+                $petIsVisible = Pet::query()->visibleTo($this->user())->whereKey($this->integer('pet_id'))->exists();
+
+                if (! $petIsVisible) {
                     $validator->errors()->add('pet_id', 'La mascota seleccionada no es válida.');
-
-                    return;
-                }
-
-                $error = app(AppointmentScheduler::class)->validate(
-                    Veterinarian::findOrFail($this->integer('veterinarian_id')),
-                    $pet->id,
-                    $this->startsAt(),
-                    Service::findOrFail($this->integer('service_id')),
-                    $this->route('appointment')?->id,
-                );
-
-                if ($error) {
-                    $validator->errors()->add('time', $error);
                 }
             },
         ];
     }
 
-    public function startsAt(): Carbon
+    public function toData(): AppointmentData
     {
-        return Carbon::createFromFormat('Y-m-d H:i', $this->input('date').' '.$this->input('time'))->startOfMinute();
+        return new AppointmentData(
+            petId: $this->integer('pet_id'),
+            veterinarianId: $this->integer('veterinarian_id'),
+            serviceId: $this->integer('service_id'),
+            startsAt: CarbonImmutable::createFromFormat('Y-m-d H:i', $this->string('date').' '.$this->string('time'))->startOfMinute(),
+            reason: $this->input('reason'),
+            notes: $this->input('notes'),
+        );
     }
 }

@@ -1,0 +1,55 @@
+name: VetCare
+
+on:
+  push:
+    paths: ['vetcare/**', '.github/workflows/vetcare.yml']
+  pull_request:
+    paths: ['vetcare/**', '.github/workflows/vetcare.yml']
+
+defaults:
+  run:
+    working-directory: vetcare
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, intl, gd, zip
+          coverage: none
+
+      - name: Instalar dependencias de PHP
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Preparar entorno
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Revisar formato del código (Pint)
+        run: composer lint
+
+      - name: Ejecutar pruebas
+        run: php artisan test
+
+  assets:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: vetcare/package-lock.json
+
+      - name: Compilar CSS y JavaScript
+        run: |
+          npm ci
+          npm run build

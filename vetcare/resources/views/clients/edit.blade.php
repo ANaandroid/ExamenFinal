@@ -12,7 +12,7 @@
             </form>
         </x-card>
 
-        @hasanyrole('admin|recepcionista')
+        @can('delete', $client)
             <x-card title="Eliminar cliente">
                 <p class="text-sm text-gray-600">El cliente dejará de aparecer en el sistema. Su historial se conserva.</p>
                 <form method="POST" action="{{ route('clients.destroy', $client) }}" class="mt-4"
@@ -22,6 +22,6 @@
                     <x-danger-button>Eliminar</x-danger-button>
                 </form>
             </x-card>
-        @endhasanyrole
+        @endcan
     </div>
 </x-app-layout>

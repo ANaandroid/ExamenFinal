@@ -2,19 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ClientRequest;
 use App\Models\Client;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class ClientController extends Controller
 {
+    /** Cantidad de citas recientes que se muestran en la ficha del cliente. */
+    private const RECENT_APPOINTMENTS = 10;
+
     public function index(Request $request): View
     {
+        Gate::authorize('viewAny', Client::class);
+
         $clients = Client::query()
-            ->search($request->search)
+            ->search($request->input('search'))
             ->withCount('pets')
             ->orderBy('last_name')
             ->paginate(15)
@@ -25,25 +30,31 @@ class ClientController extends Controller
 
     public function create(): View
     {
+        Gate::authorize('create', Client::class);
+
         return view('clients.create', ['client' => new Client]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(ClientRequest $request): RedirectResponse
     {
-        $client = Client::create($this->validated($request));
+        Gate::authorize('create', Client::class);
 
-        return redirect()->route('clients.show', $client)
+        $client = Client::create($request->validated());
+
+        return to_route('clients.show', $client)
             ->with('success', 'Cliente registrado. Ahora puedes agregar sus mascotas.');
     }
 
     public function show(Client $client): View
     {
+        Gate::authorize('view', $client);
+
         $client->load(['pets' => fn ($q) => $q->orderBy('name'), 'user']);
 
         $appointments = $client->appointments()
             ->with(['pet', 'service', 'veterinarian.user'])
             ->latest('starts_at')
-            ->limit(10)
+            ->limit(self::RECENT_APPOINTMENTS)
             ->get();
 
         return view('clients.show', compact('client', 'appointments'));
@@ -51,35 +62,26 @@ class ClientController extends Controller
 
     public function edit(Client $client): View
     {
+        Gate::authorize('update', $client);
+
         return view('clients.edit', compact('client'));
     }
 
-    public function update(Request $request, Client $client): RedirectResponse
+    public function update(ClientRequest $request, Client $client): RedirectResponse
     {
-        $client->update($this->validated($request, $client));
+        Gate::authorize('update', $client);
 
-        return redirect()->route('clients.show', $client)->with('success', 'Datos del cliente actualizados.');
+        $client->update($request->validated());
+
+        return to_route('clients.show', $client)->with('success', 'Datos del cliente actualizados.');
     }
 
-    public function destroy(Request $request, Client $client): RedirectResponse
+    public function destroy(Client $client): RedirectResponse
     {
-        abort_unless($request->user()->hasAnyRole([User::ROLE_ADMIN, User::ROLE_RECEPTION]), 403);
+        Gate::authorize('delete', $client);
 
         $client->delete();
 
-        return redirect()->route('clients.index')->with('success', 'Cliente eliminado.');
-    }
-
-    private function validated(Request $request, ?Client $client = null): array
-    {
-        return $request->validate([
-            'first_name' => ['required', 'string', 'max:100'],
-            'last_name' => ['required', 'string', 'max:100'],
-            'document_number' => ['nullable', 'string', 'max:20', Rule::unique('clients')->ignore($client)],
-            'phone' => ['required', 'string', 'max:20'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'address' => ['nullable', 'string', 'max:255'],
-            'notes' => ['nullable', 'string', 'max:2000'],
-        ]);
+        return to_route('clients.index')->with('success', 'Cliente eliminado.');
     }
 }

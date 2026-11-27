@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Enums\UserRole;
 use App\Models\Client;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,7 +35,7 @@ class RegistrationTest extends TestCase
 
         // El registro público crea un cliente con rol "cliente".
         $user = User::where('email', 'test@example.com')->first();
-        $this->assertTrue($user->hasRole(User::ROLE_CLIENT));
+        $this->assertTrue($user->hasRole(UserRole::Client));
         $this->assertDatabaseHas('clients', ['user_id' => $user->id, 'first_name' => 'Ana', 'phone' => '999888777']);
     }
 
