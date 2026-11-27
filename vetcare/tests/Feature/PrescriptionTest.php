@@ -100,6 +100,25 @@ class PrescriptionTest extends TestCase
             ->assertSee('Descargar PDF');
     }
 
+    public function test_pdf_template_uses_soap_sections_and_clinic_data(): void
+    {
+        config(['vetcare.clinic.name' => 'Clínica Patitas', 'vetcare.clinic.tax_id' => '20123456789']);
+        $record = MedicalRecord::factory()->create(['physical_exam' => 'Mucosas rosadas', 'diagnosis' => 'Dermatitis']);
+        $record->veterinarian->update(['license_number' => '4321']);
+        $prescription = Prescription::factory()->withItems(1)->for($record)->create();
+        $prescription->load(['items', 'medicalRecord.pet.client', 'medicalRecord.veterinarian.user']);
+
+        $html = view('prescriptions.pdf', [
+            'prescription' => $prescription,
+            'record' => $prescription->medicalRecord,
+            'clinic' => config('vetcare.clinic'),
+        ])->render();
+
+        foreach (['Clínica Patitas', 'RUC 20123456789', 'Mucosas rosadas', 'Dermatitis', 'Medicamento 1', 'C.M.V.P. 4321'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+    }
+
     public function test_other_clients_cannot_download_the_pdf(): void
     {
         $prescription = Prescription::factory()->for(MedicalRecord::factory())->create();

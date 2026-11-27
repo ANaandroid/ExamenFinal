@@ -1,51 +1,71 @@
 @csrf
 
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-    <div class="sm:col-span-2">
-        <x-input-label for="reason" value="Motivo de consulta *" />
-        <x-text-input id="reason" name="reason" class="mt-1 block w-full" :value="old('reason', $record->reason)" required autofocus />
-        <x-input-error :messages="$errors->get('reason')" class="mt-2" />
-    </div>
-    @foreach (['symptoms' => 'Síntomas', 'diagnosis' => 'Diagnóstico', 'treatment' => 'Tratamiento'] as $field => $label)
-        <div class="sm:col-span-2">
-            <x-input-label :for="$field" :value="$label" />
-            <x-textarea :id="$field" :name="$field" class="mt-1 block w-full">{{ old($field, $record->{$field}) }}</x-textarea>
-            <x-input-error :messages="$errors->get($field)" class="mt-2" />
-        </div>
-    @endforeach
-    <div>
-        <x-input-label for="weight" value="Peso (kg)" />
-        <x-text-input id="weight" name="weight" type="number" step="0.01" min="0" class="mt-1 block w-full" :value="old('weight', $record->weight)" />
-        <x-input-error :messages="$errors->get('weight')" class="mt-2" />
-    </div>
-    <div>
-        <x-input-label for="temperature" value="Temperatura (°C)" />
-        <x-text-input id="temperature" name="temperature" type="number" step="0.1" class="mt-1 block w-full" :value="old('temperature', $record->temperature)" />
-        <x-input-error :messages="$errors->get('temperature')" class="mt-2" />
-    </div>
-    <div>
-        <x-input-label for="heart_rate" value="Frecuencia cardiaca (lpm)" />
-        <x-text-input id="heart_rate" name="heart_rate" type="number" class="mt-1 block w-full" :value="old('heart_rate', $record->heart_rate)" />
-        <x-input-error :messages="$errors->get('heart_rate')" class="mt-2" />
-    </div>
-    <div>
-        <x-input-label for="next_visit_date" value="Próxima visita" />
-        <x-text-input id="next_visit_date" name="next_visit_date" type="date" class="mt-1 block w-full" :value="old('next_visit_date', $record->next_visit_date?->toDateString())" />
-        <x-input-error :messages="$errors->get('next_visit_date')" class="mt-2" />
-    </div>
-    <div class="sm:col-span-2">
-        <x-input-label for="observations" value="Observaciones" />
-        <x-textarea id="observations" name="observations" class="mt-1 block w-full">{{ old('observations', $record->observations) }}</x-textarea>
-        <x-input-error :messages="$errors->get('observations')" class="mt-2" />
-    </div>
-</div>
+@use('App\Enums\SoapSection')
 
+<div class="space-y-6">
+    {{-- S: Subjetivo --}}
+    <fieldset class="rounded-md border border-gray-200 p-4">
+        <legend class="px-1 text-sm font-semibold text-indigo-700">S · {{ SoapSection::Subjective->label() }} <span class="font-normal text-gray-500">— {{ SoapSection::Subjective->hint() }}</span></legend>
+        <div class="space-y-4">
+            <div>
+                <x-input-label for="reason" value="Motivo de consulta *" />
+                <x-text-input id="reason" name="reason" class="mt-1 block w-full" :value="old('reason', $record->reason)" required autofocus />
+                <x-input-error :messages="$errors->get('reason')" class="mt-2" />
+            </div>
+            @include('medical-records._text-fields', ['section' => SoapSection::Subjective])
+        </div>
+    </fieldset>
+
+    {{-- O: Objetivo --}}
+    <fieldset class="rounded-md border border-gray-200 p-4">
+        <legend class="px-1 text-sm font-semibold text-indigo-700">O · {{ SoapSection::Objective->label() }} <span class="font-normal text-gray-500">— {{ SoapSection::Objective->hint() }}</span></legend>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+                <x-input-label for="weight" value="Peso (kg)" />
+                <x-text-input id="weight" name="weight" type="number" step="0.01" min="0" class="mt-1 block w-full" :value="old('weight', $record->weight)" />
+                <x-input-error :messages="$errors->get('weight')" class="mt-2" />
+            </div>
+            <div>
+                <x-input-label for="temperature" value="Temperatura (°C)" />
+                <x-text-input id="temperature" name="temperature" type="number" step="0.1" class="mt-1 block w-full" :value="old('temperature', $record->temperature)" />
+                <x-input-error :messages="$errors->get('temperature')" class="mt-2" />
+            </div>
+            <div>
+                <x-input-label for="heart_rate" value="Frecuencia cardiaca (lpm)" />
+                <x-text-input id="heart_rate" name="heart_rate" type="number" class="mt-1 block w-full" :value="old('heart_rate', $record->heart_rate)" />
+                <x-input-error :messages="$errors->get('heart_rate')" class="mt-2" />
+            </div>
+        </div>
+        <div class="mt-4 space-y-4">
+            @include('medical-records._text-fields', ['section' => SoapSection::Objective])
+        </div>
+    </fieldset>
+
+    {{-- A: Evaluación --}}
+    <fieldset class="rounded-md border border-gray-200 p-4">
+        <legend class="px-1 text-sm font-semibold text-indigo-700">A · {{ SoapSection::Assessment->label() }} <span class="font-normal text-gray-500">— {{ SoapSection::Assessment->hint() }}</span></legend>
+        <div class="space-y-4">
+            @include('medical-records._text-fields', ['section' => SoapSection::Assessment])
+        </div>
+    </fieldset>
+
+    {{-- P: Plan --}}
+    <fieldset class="rounded-md border border-gray-200 p-4">
+        <legend class="px-1 text-sm font-semibold text-indigo-700">P · {{ SoapSection::Plan->label() }} <span class="font-normal text-gray-500">— {{ SoapSection::Plan->hint() }}</span></legend>
+        <div class="space-y-4">
+            @include('medical-records._text-fields', ['section' => SoapSection::Plan])
+            <div class="sm:w-1/2">
+                <x-input-label for="next_visit_date" value="Próxima visita" />
+                <x-text-input id="next_visit_date" name="next_visit_date" type="date" class="mt-1 block w-full" :value="old('next_visit_date', $record->next_visit_date?->toDateString())" />
+                <x-input-error :messages="$errors->get('next_visit_date')" class="mt-2" />
+            </div>
+        </div>
 @php
     $emptyItem = ['medication' => '', 'dose' => '', 'frequency' => '', 'duration' => '', 'notes' => ''];
     $items = old('items', $record->prescription?->items->map->only(array_keys($emptyItem))->all() ?? []);
 @endphp
 
-<div class="mt-8 border-t border-gray-100 pt-6"
+<div class="mt-6 border-t border-gray-100 pt-4"
      x-data="{ items: @js(array_values($items)), max: {{ App\Http\Requests\MedicalRecordRequest::MAX_PRESCRIPTION_ITEMS }}, empty: @js($emptyItem) }">
     <div class="flex items-center justify-between">
         <h3 class="font-semibold text-gray-800">Receta <span class="text-sm font-normal text-gray-500">(opcional)</span></h3>
@@ -88,6 +108,9 @@
         <x-textarea id="prescription_instructions" name="prescription_instructions" class="mt-1 block w-full">{{ old('prescription_instructions', $record->prescription?->instructions) }}</x-textarea>
         <x-input-error :messages="$errors->get('prescription_instructions')" class="mt-2" />
     </div>
+</div>
+
+    </fieldset>
 </div>
 
 <div class="mt-6 flex justify-end gap-2">

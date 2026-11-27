@@ -20,6 +20,8 @@ class MedicalRecordTest extends TestCase
         return [
             'reason' => 'Vómitos',
             'symptoms' => 'Decaimiento desde ayer',
+            'anamnesis' => 'Comió basura en el parque',
+            'physical_exam' => 'Abdomen sensible a la palpación',
             'diagnosis' => 'Gastritis',
             'treatment' => 'Dieta blanda 3 días',
             'weight' => '12.40',
@@ -47,6 +49,8 @@ class MedicalRecordTest extends TestCase
         $this->assertTrue($record->appointment->is($appointment));
         $this->assertTrue($record->veterinarian->is($vet));
         $this->assertSame('Gastritis', $record->diagnosis);
+        $this->assertSame('Comió basura en el parque', $record->anamnesis);
+        $this->assertSame('Abdomen sensible a la palpación', $record->physical_exam);
         $this->assertSame(AppointmentStatus::Completed, $appointment->fresh()->status);
         $this->assertSame('12.40', $appointment->pet->fresh()->weight);
     }
@@ -141,6 +145,30 @@ class MedicalRecordTest extends TestCase
             ->assertOk();
 
         $this->assertSame('Corregido', $record->fresh()->diagnosis);
+    }
+
+    public function test_record_is_shown_in_soap_sections(): void
+    {
+        $record = MedicalRecord::factory()->create([
+            'anamnesis' => 'Rasca la oreja',
+            'physical_exam' => 'Conducto auditivo enrojecido',
+            'diagnosis' => 'Otitis',
+        ]);
+
+        $this->actingAs($this->userWithRole(UserRole::Receptionist))
+            ->get(route('medical-records.show', $record))
+            ->assertOk()
+            ->assertSeeInOrder(['Subjetivo', 'Rasca la oreja', 'Objetivo', 'Conducto auditivo enrojecido', 'Evaluación', 'Otitis', 'Plan']);
+
+        $this->actingAs($this->veterinarian()->user)
+            ->get(route('medical-records.create', Appointment::factory()->create()))
+            ->assertForbidden(); // no asignado
+
+        $vet = $this->veterinarian();
+        $this->actingAs($vet->user)
+            ->get(route('medical-records.create', Appointment::factory()->for($vet)->create()))
+            ->assertOk()
+            ->assertSeeInOrder(['Subjetivo', 'Anamnesis', 'Objetivo', 'Examen físico', 'Evaluación', 'Plan', 'Receta']);
     }
 
     public function test_appointment_page_offers_consultation_form_to_assigned_vet_only(): void

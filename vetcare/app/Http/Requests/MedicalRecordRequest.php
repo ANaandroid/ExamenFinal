@@ -48,6 +48,8 @@ class MedicalRecordRequest extends FormRequest
         return [
             'reason' => ['required', 'string', 'max:255'],
             'symptoms' => ['nullable', 'string', 'max:5000'],
+            'anamnesis' => ['nullable', 'string', 'max:5000'],
+            'physical_exam' => ['nullable', 'string', 'max:5000'],
             'diagnosis' => ['nullable', 'string', 'max:5000'],
             'treatment' => ['nullable', 'string', 'max:5000'],
             'weight' => ['nullable', 'numeric', 'gt:0', 'max:'.self::MAX_WEIGHT_KG],
@@ -92,6 +94,8 @@ class MedicalRecordRequest extends FormRequest
         return [
             'reason' => 'motivo de consulta',
             'symptoms' => 'síntomas',
+            'anamnesis' => 'anamnesis',
+            'physical_exam' => 'examen físico',
             'diagnosis' => 'diagnóstico',
             'treatment' => 'tratamiento',
             'weight' => 'peso',

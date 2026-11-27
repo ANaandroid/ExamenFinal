@@ -33,9 +33,10 @@ verificación queda en `storage/logs/laravel.log` (`MAIL_MAILER=log`).
   citas, estados (pendiente, confirmada, atendida, cancelada, no asistió).
 - **Clientes** y **mascotas** (con foto, alergias, edad calculada).
 - **Servicios** con precio y duración.
-- **Historia clínica**: el veterinario asignado (o el administrador) registra la consulta desde
-  la cita (motivo, síntomas, diagnóstico, tratamiento, peso, temperatura, frecuencia cardiaca y
-  próxima visita); al guardarla la cita queda *atendida* y el peso pasa a la ficha de la mascota.
+- **Historia clínica en formato SOAP**: el veterinario asignado (o el administrador) registra la
+  consulta desde la cita en cuatro secciones: **S**ubjetivo (motivo, síntomas, anamnesis),
+  **O**bjetivo (peso, temperatura, frecuencia cardiaca, examen físico), **E**valuación (diagnóstico)
+  y **P**lan (tratamiento, receta, próxima visita) — ver `App\Enums\SoapSection`; al guardarla la cita queda *atendida* y el peso pasa a la ficha de la mascota.
   El cliente solo lee la historia de sus mascotas.
 - **Recetas**: al registrar o editar la consulta se agregan medicamentos (dosis, frecuencia,
   duración, notas) e indicaciones; se descargan en **PDF** (DomPDF) con los datos de la clínica
@@ -152,7 +153,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 125 pruebas automatizadas
+php artisan test     # 127 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -180,7 +181,7 @@ Vista Blade / JSON (Resource)
 
 ```
 app/
-  Enums/             UserRole, AppointmentStatus, PetSpecies, PetSex, VaccinationType
+  Enums/             UserRole, AppointmentStatus, PetSpecies, PetSex, VaccinationType, SoapSection, ReportType
   Data/              AppointmentData, PrescriptionData (DTO: datos ya validados)
   Services/
     AppointmentScheduler.php       Disponibilidad: horarios libres y cruces (solo lectura)

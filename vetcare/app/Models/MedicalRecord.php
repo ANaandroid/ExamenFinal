@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * Entrada de la historia clínica (una por cada consulta atendida).
+ * Entrada de la historia clínica (una por cada consulta atendida), en formato
+ * SOAP: Subjetivo, Objetivo, Evaluación y Plan (ver App\Enums\SoapSection).
  */
 class MedicalRecord extends Model
 {
@@ -17,9 +18,15 @@ class MedicalRecord extends Model
     use HasFactory;
 
     protected $fillable = [
-        'pet_id', 'veterinarian_id', 'appointment_id', 'visit_date', 'reason', 'symptoms',
-        'diagnosis', 'treatment', 'weight', 'temperature', 'heart_rate', 'observations',
-        'next_visit_date',
+        'pet_id', 'veterinarian_id', 'appointment_id', 'visit_date',
+        // S: subjetivo
+        'reason', 'symptoms', 'anamnesis',
+        // O: objetivo
+        'weight', 'temperature', 'heart_rate', 'physical_exam',
+        // A: evaluación
+        'diagnosis',
+        // P: plan (la receta está en Prescription)
+        'treatment', 'observations', 'next_visit_date',
     ];
 
     protected function casts(): array
