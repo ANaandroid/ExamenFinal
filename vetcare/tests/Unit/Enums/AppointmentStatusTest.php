@@ -34,4 +34,16 @@ class AppointmentStatusTest extends TestCase
             $this->assertStringContainsString('bg-', $status->badgeClasses());
         }
     }
+
+    public function test_closed_statuses_have_no_next_status(): void
+    {
+        $this->assertTrue(AppointmentStatus::Pending->canTransitionTo(AppointmentStatus::Confirmed));
+        $this->assertTrue(AppointmentStatus::Confirmed->canTransitionTo(AppointmentStatus::Completed));
+        $this->assertFalse(AppointmentStatus::Confirmed->canTransitionTo(AppointmentStatus::Pending));
+        $this->assertFalse(AppointmentStatus::Pending->canTransitionTo(AppointmentStatus::Pending));
+
+        foreach ([AppointmentStatus::Completed, AppointmentStatus::Cancelled, AppointmentStatus::NoShow] as $closed) {
+            $this->assertSame([], $closed->nextStatuses());
+        }
+    }
 }

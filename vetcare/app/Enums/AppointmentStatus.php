@@ -40,6 +40,25 @@ enum AppointmentStatus: string
     }
 
     /**
+     * Una cita cerrada (atendida, cancelada o no asistió) no se reabre: para
+     * volver a atenderla se reserva una nueva, que valida el horario.
+     */
+    public function canTransitionTo(self $next): bool
+    {
+        return in_array($next, $this->nextStatuses(), true);
+    }
+
+    /** @return list<self> */
+    public function nextStatuses(): array
+    {
+        return match ($this) {
+            self::Pending => [self::Confirmed, self::Completed, self::Cancelled, self::NoShow],
+            self::Confirmed => [self::Completed, self::Cancelled, self::NoShow],
+            self::Completed, self::Cancelled, self::NoShow => [],
+        };
+    }
+
+    /**
      * Estados de una cita que sigue en curso.
      *
      * @return list<self>

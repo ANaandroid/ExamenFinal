@@ -53,6 +53,18 @@ class AppointmentStatusTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_closed_appointment_cannot_be_reopened(): void
+    {
+        // Reabrir una cita cancelada saltaría la validación de horario (citas cruzadas).
+        $appointment = Appointment::factory()->status(AppointmentStatus::Cancelled)->create();
+
+        $this->actingAs($this->userWithRole(UserRole::Receptionist))
+            ->patch(route('appointments.status', $appointment), ['status' => AppointmentStatus::Confirmed->value])
+            ->assertForbidden();
+
+        $this->assertSame(AppointmentStatus::Cancelled, $appointment->fresh()->status);
+    }
+
     public function test_client_cannot_see_other_clients_appointments(): void
     {
         $appointment = Appointment::factory()->create();

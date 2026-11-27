@@ -50,8 +50,17 @@ class AppointmentBookingService
         });
     }
 
+    /**
+     * @throws ValidationException si la transición no está permitida
+     */
     public function changeStatus(Appointment $appointment, AppointmentStatus $status, ?string $cancellationReason = null): void
     {
+        if (! $appointment->status->canTransitionTo($status)) {
+            throw ValidationException::withMessages([
+                'status' => "Una cita {$appointment->status->label()} no puede pasar a {$status->label()}.",
+            ]);
+        }
+
         $appointment->update([
             'status' => $status,
             'cancellation_reason' => $status === AppointmentStatus::Cancelled ? $cancellationReason : null,

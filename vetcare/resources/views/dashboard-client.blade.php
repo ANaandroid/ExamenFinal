@@ -12,6 +12,14 @@
     </x-slot>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        @unless ($hasClientProfile)
+            <div class="rounded-lg border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-900">
+                <p class="font-semibold">Verifica tu correo electrónico</p>
+                <p class="mt-1">La clínica ya tiene una ficha con tu correo. Para ver tus mascotas y citas, abre el enlace que te enviamos por correo.</p>
+                <a href="{{ route('verification.notice') }}" class="mt-2 inline-block font-semibold underline">Reenviar el correo de verificación</a>
+            </div>
+        @endunless
+
         @if ($dueVaccinations->isNotEmpty())
             <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                 <p class="font-semibold">Recordatorio de vacunas</p>

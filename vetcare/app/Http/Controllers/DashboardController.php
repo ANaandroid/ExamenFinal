@@ -59,6 +59,7 @@ class DashboardController extends Controller
 
     private function clientDashboard(User $user): View
     {
+        $hasClientProfile = $user->client !== null;
         $pets = $user->client?->pets()->orderBy('name')->get() ?? new Collection;
 
         $upcoming = Appointment::query()
@@ -73,6 +74,6 @@ class DashboardController extends Controller
             ->dueWithin((int) config('vetcare.vaccine_alert_days.client'))
             ->get();
 
-        return view('dashboard-client', compact('pets', 'upcoming', 'dueVaccinations'));
+        return view('dashboard-client', compact('pets', 'upcoming', 'dueVaccinations', 'hasClientProfile'));
     }
 }

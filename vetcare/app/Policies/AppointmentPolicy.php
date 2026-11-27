@@ -41,7 +41,7 @@ class AppointmentPolicy
 
     public function changeStatus(User $user, Appointment $appointment, AppointmentStatus $status): bool
     {
-        if ($status === $appointment->status) {
+        if (! $appointment->status->canTransitionTo($status)) {
             return false;
         }
 

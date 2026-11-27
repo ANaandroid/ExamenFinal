@@ -22,7 +22,9 @@ clientes, mascotas, historia clínica, vacunas y panel de control por rol.
 | **cliente** | Portal propio: registrar sus mascotas, reservar y cancelar sus citas |
 
 El registro público (`/register`) crea una cuenta de **cliente**. Si la recepción ya había
-registrado a esa persona con el mismo correo, la cuenta se vincula automáticamente.
+registrado a esa persona con el mismo correo, la ficha se vincula **cuando verifica su correo**
+(así nadie accede a mascotas ajenas solo por conocer un correo). En desarrollo el correo de
+verificación queda en `storage/logs/laravel.log` (`MAIL_MAILER=log`).
 
 ## Módulos implementados (etapa 1)
 
@@ -92,7 +94,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 62 pruebas automatizadas
+php artisan test     # 64 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -159,6 +161,8 @@ tests/
 - **Seguridad:**
   - Cada acción pasa por una *Policy*.
   - El cliente solo ve y modifica lo suyo; aunque envíe el id de otro dueño, se ignora.
+  - Una cita cerrada (atendida, cancelada, no asistió) no se reabre: las transiciones válidas
+    están en `AppointmentStatus::nextStatuses()`, así no se saltan la validación de horario.
   - Las consultas usan Eloquent, así que no hay SQL armado a mano.
   - CSRF en todos los formularios; Blade escapa automáticamente lo que se muestra.
   - Contraseñas encriptadas y política de contraseñas más estricta en producción.
