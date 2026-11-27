@@ -28,7 +28,7 @@
                         @forelse ($invoices as $invoice)
                             @php($status = $invoice->status())
                             <tr>
-                                <td class="px-6 py-3"><a href="{{ route('invoices.show', $invoice) }}" class="font-medium text-indigo-600 hover:underline">{{ $invoice->code() }}</a></td>
+                                <td class="px-6 py-3"><a href="{{ route('invoices.show', $invoice) }}" class="font-medium text-brand-600 hover:underline">{{ $invoice->code() }}</a></td>
                                 <td class="px-6 py-3 whitespace-nowrap">{{ $invoice->issued_at->format('d/m/Y H:i') }}</td>
                                 <td class="px-6 py-3">{{ $invoice->customer_name }}</td>
                                 <td class="px-6 py-3 text-right">{{ money($invoice->total) }}</td>

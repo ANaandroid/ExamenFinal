@@ -29,9 +29,9 @@
                         @forelse ($clients as $client)
                             <tr class="hover:bg-gray-50">
                                 <td class="px-6 py-3 font-medium text-gray-800">
-                                    <a href="{{ route('clients.show', $client) }}" class="hover:text-indigo-600">{{ $client->full_name }}</a>
+                                    <a href="{{ route('clients.show', $client) }}" class="hover:text-brand-600">{{ $client->full_name }}</a>
                                     @if ($client->user_id)
-                                        <span class="ms-1 rounded bg-indigo-50 px-1.5 py-0.5 text-xs text-indigo-700">portal</span>
+                                        <span class="ms-1 rounded bg-brand-50 px-1.5 py-0.5 text-xs text-brand-700">portal</span>
                                     @endif
                                 </td>
                                 <td class="px-6 py-3 text-gray-600">{{ $client->document_number ?? '—' }}</td>
@@ -41,7 +41,7 @@
                                 </td>
                                 <td class="px-6 py-3 text-center">{{ $client->pets_count }}</td>
                                 <td class="px-6 py-3 text-right whitespace-nowrap">
-                                    <a href="{{ route('clients.show', $client) }}" class="text-indigo-600 hover:underline">Ver</a>
+                                    <a href="{{ route('clients.show', $client) }}" class="text-brand-600 hover:underline">Ver</a>
                                     @can('update', $client)
                                         <a href="{{ route('clients.edit', $client) }}" class="ms-3 text-gray-600 hover:underline">Editar</a>
                                     @endcan

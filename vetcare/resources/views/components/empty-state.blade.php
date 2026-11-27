@@ -1,7 +1,7 @@
 @props(['icon' => 'inbox', 'title', 'message' => null])
 
 <div {{ $attributes->merge(['class' => 'flex flex-col items-center justify-center px-6 py-12 text-center']) }}>
-    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
+    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
         <x-icon :name="$icon" class="h-6 w-6" />
     </div>
     <h3 class="mt-4 font-semibold text-gray-800 dark:text-gray-100">{{ $title }}</h3>

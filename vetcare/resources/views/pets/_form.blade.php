@@ -13,7 +13,7 @@
                 @endforeach
             </x-select>
             @can('create', App\Models\Client::class)
-                <p class="mt-1 text-xs text-gray-500">¿No está en la lista? <a href="{{ route('clients.create') }}" class="text-indigo-600 hover:underline">Registra primero al cliente</a>.</p>
+                <p class="mt-1 text-xs text-gray-500">¿No está en la lista? <a href="{{ route('clients.create') }}" class="text-brand-600 hover:underline">Registra primero al cliente</a>.</p>
             @endcan
             <x-input-error :messages="$errors->get('client_id')" class="mt-2" />
         </div>
@@ -44,7 +44,7 @@
         <div class="mt-2 flex gap-6">
             @foreach (\App\Enums\PetSex::cases() as $sex)
                 <label class="inline-flex items-center gap-2">
-                    <input type="radio" name="sex" value="{{ $sex->value }}" class="text-indigo-600 focus:ring-indigo-500" @checked(old('sex', $pet->sex?->value) === $sex->value)>
+                    <input type="radio" name="sex" value="{{ $sex->value }}" class="text-brand-600 focus:ring-brand-500" @checked(old('sex', $pet->sex?->value) === $sex->value)>
                     <span class="text-sm">{{ $sex->label() }}</span>
                 </label>
             @endforeach
@@ -80,13 +80,13 @@
     </div>
     <div class="sm:col-span-2">
         <x-input-label for="photo" value="Foto" />
-        <input id="photo" name="photo" type="file" accept="image/*" class="mt-1 block w-full text-sm text-gray-600 file:me-4 file:rounded-md file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-indigo-700 hover:file:bg-indigo-100">
+        <input id="photo" name="photo" type="file" accept="image/*" class="mt-1 block w-full text-sm text-gray-600 file:me-4 file:rounded-md file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:text-brand-700 hover:file:bg-brand-100">
         <x-input-error :messages="$errors->get('photo')" class="mt-2" />
     </div>
     <div class="sm:col-span-2 flex flex-wrap gap-6">
         <label class="inline-flex items-center gap-2">
             <input type="hidden" name="sterilized" value="0">
-            <input type="checkbox" name="sterilized" value="1" class="rounded text-indigo-600 focus:ring-indigo-500" @checked(old('sterilized', $pet->sterilized))>
+            <input type="checkbox" name="sterilized" value="1" class="rounded text-brand-600 focus:ring-brand-500" @checked(old('sterilized', $pet->sterilized))>
             <span class="text-sm">Esterilizado(a)</span>
         </label>
         @if (auth()->user()->isStaff() && $pet->exists)

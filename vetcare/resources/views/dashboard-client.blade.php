@@ -1,19 +1,14 @@
 <x-app-layout>
     <x-slot name="title">Inicio</x-slot>
-    <x-slot name="header">
-        <div>
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">¡Hola, {{ auth()->user()->name }}!</h2>
-            <p class="text-sm text-gray-500">Bienvenido a tu portal de VetCare</p>
-        </div>
-        <div class="flex gap-2">
-            <x-link-button variant="secondary" :href="route('pets.create')">+ Registrar mascota</x-link-button>
-            <x-link-button :href="route('appointments.create')">Reservar cita</x-link-button>
-        </div>
-    </x-slot>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <x-welcome-banner :title="'¡Hola, '.auth()->user()->name.'!'" subtitle="Reserva citas, revisa el carnet de vacunas y la historia clínica de tus mascotas.">
+            <x-link-button variant="inverse" :href="route('appointments.create')"><x-icon name="calendar" class="h-4 w-4" /> Reservar cita</x-link-button>
+            <x-link-button :href="route('pets.create')" variant="ghost"><x-icon name="plus" class="h-4 w-4" /> Registrar mascota</x-link-button>
+        </x-welcome-banner>
+
         @unless ($hasClientProfile)
-            <div class="rounded-lg border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-900">
+            <div class="rounded-lg border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900">
                 <p class="font-semibold">Verifica tu correo electrónico</p>
                 <p class="mt-1">La clínica ya tiene una ficha con tu correo. Para ver tus mascotas y citas, abre el enlace que te enviamos por correo.</p>
                 <a href="{{ route('verification.notice') }}" class="mt-2 inline-block font-semibold underline">Reenviar el correo de verificación</a>
@@ -51,7 +46,7 @@
                 @empty
                     <li class="px-6 py-10 text-center text-gray-500">
                         No tienes citas próximas.
-                        <a href="{{ route('appointments.create') }}" class="text-indigo-600 hover:underline">Reserva una aquí</a>.
+                        <a href="{{ route('appointments.create') }}" class="text-brand-600 hover:underline">Reserva una aquí</a>.
                     </li>
                 @endforelse
             </ul>
@@ -64,7 +59,7 @@
                     @include('pets._card', ['pet' => $pet])
                 @empty
                     <div class="col-span-full rounded-lg bg-white p-8 text-center text-gray-500 shadow-sm">
-                        Aún no registras mascotas. <a href="{{ route('pets.create') }}" class="text-indigo-600 hover:underline">Agregar la primera</a>.
+                        Aún no registras mascotas. <a href="{{ route('pets.create') }}" class="text-brand-600 hover:underline">Agregar la primera</a>.
                     </div>
                 @endforelse
             </div>

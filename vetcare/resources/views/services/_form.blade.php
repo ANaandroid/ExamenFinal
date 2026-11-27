@@ -24,7 +24,7 @@
     </div>
     <label class="inline-flex items-center gap-2">
         <input type="hidden" name="active" value="0">
-        <input type="checkbox" name="active" value="1" class="rounded text-indigo-600 focus:ring-indigo-500" @checked(old('active', $service->active))>
+        <input type="checkbox" name="active" value="1" class="rounded text-brand-600 focus:ring-brand-500" @checked(old('active', $service->active))>
         <span class="text-sm">Activo (disponible para reservar)</span>
     </label>
 </div>

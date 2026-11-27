@@ -1,8 +1,8 @@
-<a href="{{ route('pets.show', $pet) }}" class="flex items-center gap-4 rounded-lg bg-white p-4 shadow-sm ring-1 ring-gray-100 hover:ring-indigo-300 transition">
+<a href="{{ route('pets.show', $pet) }}" class="flex items-center gap-4 rounded-lg bg-white p-4 shadow-sm ring-1 ring-gray-100 hover:ring-brand-300 transition">
     @if ($pet->photo_url)
         <img src="{{ $pet->photo_url }}" alt="{{ $pet->name }}" class="h-14 w-14 rounded-full object-cover">
     @else
-        <div class="flex h-14 w-14 items-center justify-center rounded-full bg-indigo-50 text-2xl">{{ $pet->species->emoji() }}</div>
+        <div class="flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-2xl">{{ $pet->species->emoji() }}</div>
     @endif
     <div class="min-w-0">
         <p class="font-semibold text-gray-800 truncate">

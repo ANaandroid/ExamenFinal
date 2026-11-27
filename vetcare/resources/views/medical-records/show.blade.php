@@ -29,8 +29,8 @@
             <div class="space-y-5 text-sm">
                 @foreach (SoapSection::cases() as $section)
                     <section>
-                        <h4 class="font-semibold text-indigo-700">{{ $section->value }} · {{ $section->label() }}</h4>
-                        <dl class="mt-2 space-y-2 border-s-2 border-indigo-100 ps-3">
+                        <h4 class="font-semibold text-brand-700">{{ $section->value }} · {{ $section->label() }}</h4>
+                        <dl class="mt-2 space-y-2 border-s-2 border-brand-100 ps-3">
                             @if ($section === SoapSection::Subjective)
                                 <div><dt class="text-gray-500">Motivo</dt><dd>{{ $record->reason }}</dd></div>
                             @endif
@@ -84,7 +84,7 @@
             <ul class="divide-y divide-gray-100 text-sm">
                 @forelse ($record->attachments as $attachment)
                     <li class="flex items-center justify-between gap-3 px-6 py-3">
-                        <a href="{{ route('attachments.show', $attachment) }}" target="_blank" rel="noopener" class="truncate text-indigo-600 hover:underline">
+                        <a href="{{ route('attachments.show', $attachment) }}" target="_blank" rel="noopener" class="truncate text-brand-600 hover:underline">
                             {{ $attachment->isImage() ? '🖼' : '📄' }} {{ $attachment->original_name }}
                         </a>
                         <span class="flex shrink-0 items-center gap-3 text-xs text-gray-500">
@@ -119,7 +119,7 @@
                 @if ($record->appointment)
                     <div class="col-span-2">
                         <dt class="text-gray-500">Cita</dt>
-                        <dd><a href="{{ route('appointments.show', $record->appointment) }}" class="text-indigo-600 hover:underline">#{{ $record->appointment->id }} · {{ $record->appointment->service->name }}</a></dd>
+                        <dd><a href="{{ route('appointments.show', $record->appointment) }}" class="text-brand-600 hover:underline">#{{ $record->appointment->id }} · {{ $record->appointment->service->name }}</a></dd>
                     </div>
                 @endif
             </dl>

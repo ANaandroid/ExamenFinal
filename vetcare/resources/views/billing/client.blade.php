@@ -15,7 +15,7 @@
                 <ul class="divide-y divide-gray-100 text-sm">
                     @forelse ($charges as $charge)
                         <li class="flex items-center gap-3 px-6 py-3">
-                            <input type="checkbox" name="charge_ids[]" value="{{ $charge->id }}" x-model="selected" class="rounded text-indigo-600">
+                            <input type="checkbox" name="charge_ids[]" value="{{ $charge->id }}" x-model="selected" class="rounded text-brand-600">
                             <span class="flex-1">{{ $charge->description }} <span class="text-gray-500">× {{ (float) $charge->quantity }}</span></span>
                             <span class="font-medium">{{ money($charge->total) }}</span>
                             @can('delete', $charge)

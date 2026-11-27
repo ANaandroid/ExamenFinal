@@ -74,7 +74,7 @@
                 <template x-for="slot in slots" :key="slot">
                     <button type="button" @click="form.time = slot" x-text="slot"
                             class="rounded-md border px-2 py-2 text-sm font-medium transition"
-                            :class="form.time === slot ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-indigo-400'"></button>
+                            :class="form.time === slot ? 'border-brand-600 bg-brand-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-brand-400'"></button>
                 </template>
             </div>
         </div>

@@ -39,16 +39,16 @@
     .dark .bg-yellow-50 { background-color: rgb(120 53 15 / 0.25); }
     .dark .bg-green-50,
     .dark .bg-emerald-50 { background-color: rgb(6 78 59 / 0.25); }
-    .dark .bg-indigo-50 { background-color: rgb(99 102 241 / 0.12); }
+    .dark .bg-brand-50 { background-color: rgb(99 102 241 / 0.12); }
     .dark .border-red-200,
     .dark .border-amber-200,
     .dark .border-green-200,
-    .dark .border-indigo-200 { border-color: rgb(255 255 255 / 0.1); }
+    .dark .border-brand-200 { border-color: rgb(255 255 255 / 0.1); }
     .dark .text-red-800, .dark .text-red-700 { color: theme('colors.red.300'); }
     .dark .text-amber-900, .dark .text-yellow-800 { color: theme('colors.amber.200'); }
     .dark .text-green-800, .dark .text-emerald-800 { color: theme('colors.emerald.300'); }
-    .dark .text-indigo-900, .dark .text-indigo-700 { color: theme('colors.indigo.300'); }
-    .dark .text-indigo-600 { color: theme('colors.indigo.400'); }
+    .dark .text-brand-900, .dark .text-brand-700 { color: theme('colors.brand.300'); }
+    .dark .text-brand-600 { color: theme('colors.brand.400'); }
 }
 
 /* Tablas: en el celular se desplazan horizontalmente dentro de su tarjeta. */
@@ -65,7 +65,7 @@
     --fc-button-bg-color: theme('colors.gray.800');
     --fc-button-border-color: theme('colors.gray.700');
     --fc-button-hover-bg-color: theme('colors.gray.700');
-    --fc-button-active-bg-color: theme('colors.indigo.600');
+    --fc-button-active-bg-color: theme('colors.brand.600');
     color: theme('colors.gray.200');
 }
 .dark .fc .fc-col-header-cell-cushion,

@@ -10,6 +10,8 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         @include('billing._tabs')
 
+        <x-wallet-info class="mb-6 max-w-md" />
+
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <x-card :title="$current ? 'Caja abierta' : 'Caja cerrada'">
                 @if ($current)

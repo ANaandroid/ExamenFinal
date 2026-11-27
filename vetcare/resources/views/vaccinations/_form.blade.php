@@ -38,7 +38,7 @@
     <div class="flex items-center">
         <label class="inline-flex items-center gap-2">
             <input type="hidden" name="final_dose" value="0">
-            <input type="checkbox" name="final_dose" value="1" x-model="finalDose" class="rounded text-indigo-600 focus:ring-indigo-500">
+            <input type="checkbox" name="final_dose" value="1" x-model="finalDose" class="rounded text-brand-600 focus:ring-brand-500">
             <span class="text-sm">Dosis final (sin refuerzo)</span>
         </label>
     </div>

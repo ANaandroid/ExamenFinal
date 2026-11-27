@@ -53,6 +53,13 @@
         <tr><td>Pagado</td><td class="right">{{ money(App\Support\Money::fromCents($invoice->paidCents())) }}</td></tr>
     </table>
 
+    @php($wallet = config('vetcare.billing.wallet'))
+    @if (filled($wallet['number']) && ! $invoice->isVoided())
+        <p style="margin-top: 18px; padding: 8px; border: 1px solid #7c3aed; color: #5b21b6;">
+            <strong>Pago con Yape / Plin:</strong> {{ $wallet['number'] }}@if (filled($wallet['holder'])) — {{ $wallet['holder'] }}@endif
+        </p>
+    @endif
+
     <p class="muted" style="margin-top: 30px;">Documento interno sin valor tributario. Atendido por {{ $invoice->issuer->name }}.</p>
 </body>
 </html>

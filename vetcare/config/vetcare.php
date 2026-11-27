@@ -92,6 +92,12 @@ return [
     'billing' => [
         'series' => env('VETCARE_INVOICE_SERIES', 'T001'),
         'walk_in_customer' => 'Cliente varios',
+
+        // Número de Yape / Plin donde la clínica recibe pagos (va en .env, no en el código).
+        'wallet' => [
+            'number' => env('VETCARE_WALLET_NUMBER'),
+            'holder' => env('VETCARE_WALLET_HOLDER'),
+        ],
     ],
 
     // Inventario: aviso de lotes por vencer.

@@ -35,7 +35,7 @@
                                     </span>
                                 </td>
                                 <td class="px-6 py-3 text-right whitespace-nowrap">
-                                    <a href="{{ route('services.edit', $service) }}" class="text-indigo-600 hover:underline">Editar</a>
+                                    <a href="{{ route('services.edit', $service) }}" class="text-brand-600 hover:underline">Editar</a>
                                     <form method="POST" action="{{ route('services.destroy', $service) }}" class="inline" onsubmit="return confirm('¿Eliminar este servicio?')">
                                         @csrf
                                         @method('DELETE')

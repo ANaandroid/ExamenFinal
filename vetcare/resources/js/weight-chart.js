@@ -16,8 +16,8 @@ if (canvas) {
             datasets: [{
                 label: 'Peso (kg)',
                 data: points.map((p) => p.weight),
-                borderColor: '#4f46e5',
-                backgroundColor: 'rgba(79, 70, 229, 0.15)',
+                borderColor: '#0d9488',
+                backgroundColor: 'rgba(13, 148, 136, 0.15)',
                 fill: true,
                 tension: 0.3,
                 pointRadius: 4,

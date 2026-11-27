@@ -41,7 +41,7 @@
                 </div>
             @endif
             <label class="mb-2 inline-flex items-center gap-2 text-sm">
-                <input type="checkbox" name="history" value="1" class="rounded text-indigo-600" @checked(request()->boolean('history'))>
+                <input type="checkbox" name="history" value="1" class="rounded text-brand-600" @checked(request()->boolean('history'))>
                 Incluir pasadas
             </label>
             <x-secondary-button type="submit" class="mb-0.5">Filtrar</x-secondary-button>
@@ -80,7 +80,7 @@
                                 </td>
                                 <td class="px-6 py-3"><x-status-badge :appointment="$a" /></td>
                                 <td class="px-6 py-3 text-right">
-                                    <a href="{{ route('appointments.show', $a) }}" class="text-indigo-600 hover:underline">Ver</a>
+                                    <a href="{{ route('appointments.show', $a) }}" class="text-brand-600 hover:underline">Ver</a>
                                 </td>
                             </tr>
                         @empty

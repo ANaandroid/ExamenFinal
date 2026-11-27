@@ -12,7 +12,7 @@
                 @forelse ($items as $appointment)
                     <article class="rounded-md border-s-4 {{ $column->accentClasses() }} bg-white p-3 text-sm shadow-sm">
                         <div class="flex justify-between gap-2">
-                            <a href="{{ route('appointments.show', $appointment) }}" class="font-semibold text-gray-800 hover:text-indigo-600">
+                            <a href="{{ route('appointments.show', $appointment) }}" class="font-semibold text-gray-800 hover:text-brand-600">
                                 {{ $appointment->pet->species->emoji() }} {{ $appointment->pet->name }}
                             </a>
                             <span class="text-gray-500">{{ $appointment->starts_at->format('H:i') }}</span>
@@ -25,7 +25,7 @@
                                 Esperando {{ $appointment->waitingMinutes() }} min
                             </p>
                         @elseif ($column === WaitingRoomColumn::InConsultation)
-                            <p class="mt-2 text-xs text-indigo-600">En consulta desde las {{ $appointment->consultation_started_at->format('H:i') }} (esperó {{ $appointment->waitingMinutes() }} min)</p>
+                            <p class="mt-2 text-xs text-brand-600">En consulta desde las {{ $appointment->consultation_started_at->format('H:i') }} (esperó {{ $appointment->waitingMinutes() }} min)</p>
                         @endif
 
                         <div class="mt-2 flex flex-wrap gap-2">
@@ -43,7 +43,7 @@
                             @endcan
                             @if ($column === WaitingRoomColumn::InConsultation)
                                 @can('create', [App\Models\MedicalRecord::class, $appointment])
-                                    <a href="{{ route('medical-records.create', $appointment) }}" class="text-xs font-semibold text-indigo-600 hover:underline">Registrar consulta</a>
+                                    <a href="{{ route('medical-records.create', $appointment) }}" class="text-xs font-semibold text-brand-600 hover:underline">Registrar consulta</a>
                                 @endcan
                             @endif
                         </div>

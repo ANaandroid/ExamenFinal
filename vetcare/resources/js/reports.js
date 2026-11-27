@@ -8,7 +8,7 @@ const dataElement = document.getElementById('report-data');
 
 if (dataElement) {
     const data = JSON.parse(dataElement.textContent);
-    const palette = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#6b7280', '#0ea5e9', '#a855f7'];
+    const palette = ['#0d9488', '#f97316', '#f59e0b', '#ef4444', '#6b7280', '#0ea5e9', '#a855f7'];
     const base = { responsive: true, maintainAspectRatio: false };
 
     const configs = {

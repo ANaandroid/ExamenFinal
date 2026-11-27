@@ -65,6 +65,9 @@
         </div>
 
         <div class="space-y-6">
+            @if ($invoice->status() !== App\Enums\InvoiceStatus::Paid && ! $invoice->isVoided())
+                <x-wallet-info />
+            @endif
             @can('pay', $invoice)
                 <x-card title="Registrar pago">
                     <form method="POST" action="{{ route('invoices.payments.store', $invoice) }}" class="space-y-3">

@@ -6,7 +6,7 @@
        x-cloak aria-label="Menú principal">
     <div class="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-gray-200 px-4 dark:border-gray-800">
         <a href="{{ route('dashboard') }}" class="flex items-center gap-2 overflow-hidden">
-            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-600">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-600">
                 <x-application-logo class="h-6 w-6 fill-current text-white" />
             </span>
             <span class="text-lg font-bold text-gray-800 dark:text-white" :class="collapsed && 'lg:hidden'">VetCare</span>
@@ -27,11 +27,11 @@
                             <a href="{{ route($item['route']) }}" title="{{ $item['label'] }}" @if ($active) aria-current="page" @endif
                                @class([
                                    'group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition',
-                                   'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' => $active,
+                                   'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300' => $active,
                                    'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white' => ! $active,
                                ])
                                :class="collapsed && 'lg:justify-center'">
-                                <x-icon :name="$item['icon']" @class(['h-5 w-5', 'text-indigo-600 dark:text-indigo-400' => $active, 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-200' => ! $active]) />
+                                <x-icon :name="$item['icon']" @class(['h-5 w-5', 'text-brand-600 dark:text-brand-400' => $active, 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-200' => ! $active]) />
                                 <span :class="collapsed && 'lg:hidden'">{{ $item['label'] }}</span>
                             </a>
                         </li>

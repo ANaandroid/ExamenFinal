@@ -24,7 +24,7 @@
                 <x-card :title="$type->label()">
                     <x-slot name="actions">
                         <a href="{{ route('reports.export', ['report' => $type, 'from' => $range->from->toDateString(), 'to' => $range->to->toDateString()]) }}"
-                           class="text-sm text-indigo-600 hover:underline">Exportar CSV</a>
+                           class="text-sm text-brand-600 hover:underline">Exportar CSV</a>
                     </x-slot>
 
                     @if (collect($rows)->sum(fn ($row) => $row[1]) > 0)

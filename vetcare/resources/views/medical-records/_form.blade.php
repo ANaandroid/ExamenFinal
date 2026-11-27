@@ -5,7 +5,7 @@
 <div class="space-y-6">
     {{-- S: Subjetivo --}}
     <fieldset class="rounded-md border border-gray-200 p-4">
-        <legend class="px-1 text-sm font-semibold text-indigo-700">S · {{ SoapSection::Subjective->label() }} <span class="font-normal text-gray-500">— {{ SoapSection::Subjective->hint() }}</span></legend>
+        <legend class="px-1 text-sm font-semibold text-brand-700">S · {{ SoapSection::Subjective->label() }} <span class="font-normal text-gray-500">— {{ SoapSection::Subjective->hint() }}</span></legend>
         <div class="space-y-4">
             <div>
                 <x-input-label for="reason" value="Motivo de consulta *" />
@@ -18,7 +18,7 @@
 
     {{-- O: Objetivo --}}
     <fieldset class="rounded-md border border-gray-200 p-4">
-        <legend class="px-1 text-sm font-semibold text-indigo-700">O · {{ SoapSection::Objective->label() }} <span class="font-normal text-gray-500">— {{ SoapSection::Objective->hint() }}</span></legend>
+        <legend class="px-1 text-sm font-semibold text-brand-700">O · {{ SoapSection::Objective->label() }} <span class="font-normal text-gray-500">— {{ SoapSection::Objective->hint() }}</span></legend>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
                 <x-input-label for="weight" value="Peso (kg)" />
@@ -43,7 +43,7 @@
 
     {{-- A: Evaluación --}}
     <fieldset class="rounded-md border border-gray-200 p-4">
-        <legend class="px-1 text-sm font-semibold text-indigo-700">A · {{ SoapSection::Assessment->label() }} <span class="font-normal text-gray-500">— {{ SoapSection::Assessment->hint() }}</span></legend>
+        <legend class="px-1 text-sm font-semibold text-brand-700">A · {{ SoapSection::Assessment->label() }} <span class="font-normal text-gray-500">— {{ SoapSection::Assessment->hint() }}</span></legend>
         <div class="space-y-4">
             @include('medical-records._text-fields', ['section' => SoapSection::Assessment])
         </div>
@@ -51,7 +51,7 @@
 
     {{-- P: Plan --}}
     <fieldset class="rounded-md border border-gray-200 p-4">
-        <legend class="px-1 text-sm font-semibold text-indigo-700">P · {{ SoapSection::Plan->label() }} <span class="font-normal text-gray-500">— {{ SoapSection::Plan->hint() }}</span></legend>
+        <legend class="px-1 text-sm font-semibold text-brand-700">P · {{ SoapSection::Plan->label() }} <span class="font-normal text-gray-500">— {{ SoapSection::Plan->hint() }}</span></legend>
         <div class="space-y-4">
             @include('medical-records._text-fields', ['section' => SoapSection::Plan])
             <div class="sm:w-1/2">
@@ -113,9 +113,9 @@
     </fieldset>
 
     <fieldset class="rounded-md border border-gray-200 p-4">
-        <legend class="px-1 text-sm font-semibold text-indigo-700">Adjuntos <span class="font-normal text-gray-500">— radiografías, análisis, fotos</span></legend>
+        <legend class="px-1 text-sm font-semibold text-brand-700">Adjuntos <span class="font-normal text-gray-500">— radiografías, análisis, fotos</span></legend>
         <input type="file" name="attachments[]" multiple accept=".{{ implode(',.', config('vetcare.attachments.mimes')) }}"
-               class="block w-full text-sm text-gray-600 file:me-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-indigo-700">
+               class="block w-full text-sm text-gray-600 file:me-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-brand-700">
         <p class="mt-1 text-xs text-gray-500">
             {{ strtoupper(implode(', ', config('vetcare.attachments.mimes'))) }} · máximo {{ Illuminate\Support\Number::fileSize(config('vetcare.attachments.max_kb') * 1024) }} por archivo.
             @if ($record->exists) Los archivos ya adjuntos se gestionan desde el detalle de la consulta. @endif

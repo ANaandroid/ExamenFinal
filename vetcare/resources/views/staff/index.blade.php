@@ -41,9 +41,9 @@
                                 </td>
                                 <td class="px-6 py-3 text-right whitespace-nowrap">
                                     @can('manageSchedule', $member)
-                                        <a href="{{ route('staff.schedule.edit', $member) }}" class="text-indigo-600 hover:underline">Horario</a>
+                                        <a href="{{ route('staff.schedule.edit', $member) }}" class="text-brand-600 hover:underline">Horario</a>
                                     @endcan
-                                    <a href="{{ route('staff.edit', $member) }}" class="ms-3 text-indigo-600 hover:underline">Editar</a>
+                                    <a href="{{ route('staff.edit', $member) }}" class="ms-3 text-brand-600 hover:underline">Editar</a>
                                 </td>
                             </tr>
                         @endforeach

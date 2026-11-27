@@ -19,7 +19,7 @@
                 @endforeach
             </x-select>
             <label class="inline-flex items-center gap-2 text-sm">
-                <input type="checkbox" name="low_stock" value="1" class="rounded text-indigo-600" @checked(request()->boolean('low_stock'))> Solo stock bajo
+                <input type="checkbox" name="low_stock" value="1" class="rounded text-brand-600" @checked(request()->boolean('low_stock'))> Solo stock bajo
             </label>
             <x-secondary-button type="submit">Filtrar</x-secondary-button>
         </form>
@@ -46,7 +46,7 @@
                                     <span @class(['font-semibold', 'text-red-600' => $product->isLowStock()])>{{ (float) $product->stock() }}</span>
                                     <span class="text-gray-500">{{ $product->unit }}</span>
                                 </td>
-                                <td class="px-6 py-3 text-right"><a href="{{ route('products.show', $product) }}" class="text-indigo-600 hover:underline">Ver</a></td>
+                                <td class="px-6 py-3 text-right"><a href="{{ route('products.show', $product) }}" class="text-brand-600 hover:underline">Ver</a></td>
                             </tr>
                         @empty
                             <tr><td colspan="5">

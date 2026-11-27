@@ -299,4 +299,20 @@ class BillingTest extends TestCase
 
         $this->assertSame(['issued:T001-00000001', 'voided:T001-00000001'], $gateway->calls);
     }
+
+    public function test_wallet_number_is_shown_for_payment_when_configured(): void
+    {
+        config(['vetcare.billing.wallet' => ['number' => '999888777', 'holder' => 'Clínica Demo']]);
+        $appointment = $this->completedAppointment();
+        $this->invoice($appointment->pet->client, [Charge::sole()->id]);
+
+        $this->actingAs($this->cashier)
+            ->get(route('invoices.show', Invoice::sole()))
+            ->assertSee('Paga con Yape o Plin')
+            ->assertSee('999 888 777')
+            ->assertSee('Clínica Demo');
+
+        config(['vetcare.billing.wallet' => ['number' => null, 'holder' => null]]);
+        $this->actingAs($this->cashier)->get(route('invoices.show', Invoice::sole()))->assertDontSee('Paga con Yape o Plin');
+    }
 }

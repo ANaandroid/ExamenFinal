@@ -6,7 +6,7 @@
     <title>{{ $pet->name }} — {{ config('vetcare.clinic.name') }}</title>
     @vite(['resources/css/app.css'])
 </head>
-<body class="min-h-screen bg-indigo-50 font-sans text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-100">
+<body class="min-h-screen bg-brand-50 font-sans text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-100">
     <main class="mx-auto flex min-h-screen max-w-sm flex-col items-center justify-center px-4 py-10 text-center">
         @if ($pet->photo_url)
             <img src="{{ $pet->photo_url }}" alt="{{ $pet->name }}" class="h-40 w-40 rounded-full border-4 border-white object-cover shadow">
@@ -21,7 +21,7 @@
             <p class="text-sm text-gray-600">¿Me encontraste? Por favor, avisa a mi familia:</p>
             <p class="mt-1 font-semibold">{{ $pet->client->first_name }}</p>
             <a href="tel:{{ preg_replace('/[^0-9+]/', '', $pet->client->phone) }}"
-               class="mt-4 inline-flex w-full items-center justify-center rounded-md bg-indigo-600 px-4 py-3 text-lg font-semibold text-white hover:bg-indigo-700">
+               class="mt-4 inline-flex w-full items-center justify-center rounded-md bg-brand-600 px-4 py-3 text-lg font-semibold text-white hover:bg-brand-700">
                 📞 {{ $pet->client->phone }}
             </a>
         </div>

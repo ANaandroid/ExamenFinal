@@ -28,7 +28,7 @@ enum WaitingRoomColumn: string
         return match ($this) {
             self::Expected => 'border-gray-300',
             self::Waiting => 'border-amber-400',
-            self::InConsultation => 'border-indigo-500',
+            self::InConsultation => 'border-brand-500',
             self::Done => 'border-green-500',
         };
     }

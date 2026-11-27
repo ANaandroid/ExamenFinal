@@ -39,7 +39,7 @@
     </div>
 
     <template x-if="role === @js(UserRole::Veterinarian->value)">
-        <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-5 rounded-md bg-indigo-50 p-4">
+        <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-5 rounded-md bg-brand-50 p-4">
             <div>
                 <x-input-label for="license_number" value="Colegiatura (C.M.V.P.)" />
                 <x-text-input id="license_number" name="license_number" class="mt-1 block w-full" :value="old('license_number', $profile->license_number)" />
@@ -61,7 +61,7 @@
     <div class="sm:col-span-2">
         <label class="inline-flex items-center gap-2">
             <input type="hidden" name="active" value="0">
-            <input type="checkbox" name="active" value="1" class="rounded text-indigo-600 focus:ring-indigo-500" @checked(old('active', $member->active))>
+            <input type="checkbox" name="active" value="1" class="rounded text-brand-600 focus:ring-brand-500" @checked(old('active', $member->active))>
             <span class="text-sm">Activo (puede iniciar sesión)</span>
         </label>
         <x-input-error :messages="$errors->get('active')" class="mt-2" />

@@ -48,7 +48,7 @@
             <x-card title="Dueño">
                 <p class="font-medium">
                     @if (auth()->user()->isStaff())
-                        <a href="{{ route('clients.show', $pet->client) }}" class="text-indigo-600 hover:underline">{{ $pet->client->full_name }}</a>
+                        <a href="{{ route('clients.show', $pet->client) }}" class="text-brand-600 hover:underline">{{ $pet->client->full_name }}</a>
                     @else
                         {{ $pet->client->full_name }}
                     @endif
@@ -109,7 +109,7 @@
                                     <td class="px-6 py-3 text-gray-600">{{ $v->veterinarian?->name ?? '—' }}</td>
                                     <td class="px-6 py-3 text-right">
                                         @can('update', $v)
-                                            <a href="{{ route('vaccinations.edit', $v) }}" class="text-indigo-600 hover:underline">Editar</a>
+                                            <a href="{{ route('vaccinations.edit', $v) }}" class="text-brand-600 hover:underline">Editar</a>
                                         @endcan
                                     </td>
                                 </tr>
@@ -126,7 +126,7 @@
                     @forelse ($pet->medicalRecords as $record)
                         <li class="px-6 py-4">
                             <div class="flex justify-between text-sm">
-                                <a href="{{ route('medical-records.show', $record) }}" class="font-semibold text-indigo-600 hover:underline">{{ $record->reason }}</a>
+                                <a href="{{ route('medical-records.show', $record) }}" class="font-semibold text-brand-600 hover:underline">{{ $record->reason }}</a>
                                 <span class="text-gray-500">{{ $record->visit_date->format('d/m/Y') }} · {{ $record->veterinarian->name }}</span>
                             </div>
                             @if ($record->diagnosis)

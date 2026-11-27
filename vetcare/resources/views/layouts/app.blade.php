@@ -40,10 +40,10 @@
                 <x-dropdown align="right" width="56">
                     <x-slot name="trigger">
                         <button type="button" class="flex items-center gap-2 rounded-md p-1.5 text-start hover:bg-gray-100 dark:hover:bg-gray-800">
-                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
                             <span class="hidden text-sm leading-tight md:block">
                                 <span class="block font-medium text-gray-800 dark:text-gray-100">{{ $user->name }}</span>
-                                <span class="block text-xs text-indigo-600 dark:text-indigo-400">{{ $user->role()?->label() }}</span>
+                                <span class="block text-xs text-brand-600 dark:text-brand-400">{{ $user->role()?->label() }}</span>
                             </span>
                             <x-icon name="chevron-down" class="hidden h-4 w-4 text-gray-400 md:block" />
                         </button>

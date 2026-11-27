@@ -64,6 +64,7 @@
                         <p class="text-lg font-semibold">Total: {{ config('vetcare.currency') }} <span x-text="Math.max(subtotal - (discount || 0), 0).toFixed(2)"></span></p>
                     </div>
                     <div class="space-y-3 rounded-md bg-gray-50 p-3">
+                        <x-wallet-info />
                         <p class="text-sm font-medium text-gray-700">Pago (opcional; puede ser parcial)</p>
                         <x-select name="payment_method" class="block w-full">
                             <option value="">Cobrar después</option>
