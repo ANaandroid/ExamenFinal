@@ -9,6 +9,9 @@
 */
 
 return [
+    // Cargar datos de demostración al ejecutar "db:seed" fuera de local (nunca en producción real).
+    'seed_demo_data' => (bool) env('VETCARE_SEED_DEMO', false),
+
     // Datos de la clínica que aparecen en las recetas y los correos.
     'clinic' => [
         'name' => env('VETCARE_CLINIC_NAME', env('APP_NAME', 'VetCare')),

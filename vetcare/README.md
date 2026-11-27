@@ -98,6 +98,25 @@ php artisan schedule:work   # ejecuta los recordatorios programados
 En el servidor: un *worker* de colas (Supervisor) y el cron
 `* * * * * php /ruta/a/vetcare/artisan schedule:run`.
 
+### Producción (resumen)
+
+En `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, la base de datos, el correo
+(`MAIL_*`) y los datos de la clínica (`VETCARE_CLINIC_NAME`, `VETCARE_CLINIC_ADDRESS`,
+`VETCARE_CLINIC_PHONE`, `VETCARE_CLINIC_TAX_ID`), que salen en las recetas y los correos.
+
+```bash
+composer install --no-dev --optimize-autoloader
+npm ci && npm run build
+php artisan migrate --force
+php artisan db:seed --force          # en producción solo crea los roles (sin usuarios demo)
+php artisan vetcare:create-admin     # pide nombre, correo y contraseña del primer administrador
+php artisan storage:link
+php artisan optimize
+```
+
+Además: un *worker* de colas (`php artisan queue:work`, con Supervisor) y el cron del programador.
+Los datos de demostración solo se cargan en `APP_ENV=local` o con `VETCARE_SEED_DEMO=true`.
+
 ### Usar MySQL en lugar de SQLite
 
 En `.env`:
@@ -133,7 +152,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 121 pruebas automatizadas
+php artisan test     # 125 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
