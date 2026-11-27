@@ -21,6 +21,12 @@ return [
         'client' => 30,
     ],
 
+    // Meses hasta la próxima dosis cuando no se indica una fecha (por tipo de App\Enums\VaccinationType).
+    'next_dose_months' => [
+        'vacuna' => 12,
+        'desparasitacion' => 3,
+    ],
+
     // Cantidad de registros por página en los listados.
     'per_page' => [
         'appointments' => 15,

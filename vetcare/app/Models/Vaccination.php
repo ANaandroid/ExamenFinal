@@ -16,7 +16,7 @@ class Vaccination extends Model
 
     protected $fillable = [
         'pet_id', 'veterinarian_id', 'type', 'name', 'batch_number',
-        'applied_at', 'next_dose_at', 'notes', 'reminder_sent_at',
+        'applied_at', 'next_dose_at', 'superseded_at', 'notes', 'reminder_sent_at',
     ];
 
     protected function casts(): array
@@ -25,6 +25,7 @@ class Vaccination extends Model
             'type' => VaccinationType::class,
             'applied_at' => 'date',
             'next_dose_at' => 'date',
+            'superseded_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
         ];
     }
@@ -41,14 +42,26 @@ class Vaccination extends Model
         return $this->belongsTo(Veterinarian::class);
     }
 
+    public function isAppliedBy(User $user): bool
+    {
+        return $this->veterinarian?->user_id === $user->id;
+    }
+
+    /** Ya se aplicó una dosis posterior de la misma vacuna. */
+    public function isSuperseded(): bool
+    {
+        return $this->superseded_at !== null;
+    }
+
     public function isOverdue(): bool
     {
-        return $this->next_dose_at?->isPast() ?? false;
+        return ! $this->isSuperseded() && ($this->next_dose_at?->isPast() ?? false);
     }
 
     public function isDueWithin(int $days): bool
     {
-        return $this->next_dose_at !== null
+        return ! $this->isSuperseded()
+            && $this->next_dose_at !== null
             && $this->next_dose_at->isFuture()
             && $this->next_dose_at->lte(today()->addDays($days));
     }
@@ -60,7 +73,8 @@ class Vaccination extends Model
      */
     public function scopeDueWithin(Builder $query, int $days): void
     {
-        $query->whereBetween('next_dose_at', [today(), today()->addDays($days)])
+        $query->whereNull('superseded_at')
+            ->whereBetween('next_dose_at', [today(), today()->addDays($days)])
             ->orderBy('next_dose_at');
     }
 }

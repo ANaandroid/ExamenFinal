@@ -37,6 +37,11 @@ verificación queda en `storage/logs/laravel.log` (`MAIL_MAILER=log`).
   la cita (motivo, síntomas, diagnóstico, tratamiento, peso, temperatura, frecuencia cardiaca y
   próxima visita); al guardarla la cita queda *atendida* y el peso pasa a la ficha de la mascota.
   El cliente solo lee la historia de sus mascotas.
+- **Carnet de vacunación**: el veterinario o el administrador registra vacunas y
+  desparasitaciones; si no se indica la próxima dosis se calcula según el tipo
+  (`config/vetcare.php` → `next_dose_months`: vacuna 12 meses, desparasitación 3) o se marca como
+  dosis final. Al aplicar una nueva dosis de la misma vacuna, la anterior queda *cumplida* y deja
+  de aparecer en los recordatorios.
 - **Panel** del personal (citas de hoy, ingresos del mes, vacunas por vencer) y
   **portal del cliente** (próximas citas, recordatorio de vacunas, mis mascotas).
 - Base de datos lista para **historia clínica**, **vacunas** y **recetas**.
@@ -98,7 +103,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 72 pruebas automatizadas
+php artisan test     # 83 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -135,11 +140,12 @@ app/
     PetProfileService.php          Alta y edición de mascotas con su foto
     ServiceCatalogService.php      Eliminar o desactivar servicios del catálogo
     MedicalRecordService.php       Registrar la consulta (y cerrar la cita) y corregirla
+    VaccinationService.php         Dosis del carnet y cálculo de la próxima
   Http/
     Controllers/     Delgados: autorizan, delegan y responden
     Requests/        Validación de cada formulario
     Resources/       CalendarEventResource (formato JSON para FullCalendar)
-  Policies/          Permisos por modelo: Appointment, Client, MedicalRecord, Pet, Service
+  Policies/          Permisos por modelo: Appointment, Client, MedicalRecord, Pet, Service, Vaccination
   Models/            Relaciones, casts a enums y scopes de consulta reutilizables
 config/vetcare.php   Reglas configurables (moneda, minutos por turno, alertas de vacunas)
 database/
@@ -184,9 +190,8 @@ tests/
 
 ## Próximas etapas
 
-1. Vacunas: registrar dosis y calcular la próxima
-3. Recetas en PDF
-4. Gestión de veterinarios y sus horarios desde el panel
-5. Notificaciones por correo (confirmación y recordatorio 24 h antes)
-6. Código QR por mascota
-7. Reportes con gráficos
+1. Recetas en PDF
+2. Gestión de veterinarios y sus horarios desde el panel
+3. Notificaciones por correo (confirmación y recordatorio 24 h antes)
+4. Código QR por mascota
+5. Reportes con gráficos

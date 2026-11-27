@@ -58,6 +58,11 @@
 
         <div class="lg:col-span-2 space-y-6">
             <x-card title="Carnet de vacunación" :padding="false">
+                @can('create', [App\Models\Vaccination::class, $pet])
+                    <x-slot name="actions">
+                        <x-link-button variant="secondary" :href="route('vaccinations.create', $pet)">+ Registrar dosis</x-link-button>
+                    </x-slot>
+                @endcan
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200 text-sm">
                         <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
@@ -66,6 +71,7 @@
                                 <th class="px-6 py-3">Aplicada</th>
                                 <th class="px-6 py-3">Próxima dosis</th>
                                 <th class="px-6 py-3">Veterinario</th>
+                                <th class="px-6 py-3"><span class="sr-only">Acciones</span></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
@@ -77,7 +83,9 @@
                                     </td>
                                     <td class="px-6 py-3">{{ $v->applied_at->format('d/m/Y') }}</td>
                                     <td class="px-6 py-3">
-                                        @if ($v->next_dose_at)
+                                        @if ($v->isSuperseded())
+                                            <span class="text-gray-400">Cumplida</span>
+                                        @elseif ($v->next_dose_at)
                                             <span @class(['font-medium', 'text-red-600' => $v->isOverdue(), 'text-amber-600' => $v->isDueWithin(config('vetcare.vaccine_alert_days.staff'))])>
                                                 {{ $v->next_dose_at->format('d/m/Y') }}
                                             </span>
@@ -86,9 +94,14 @@
                                         @endif
                                     </td>
                                     <td class="px-6 py-3 text-gray-600">{{ $v->veterinarian?->name ?? '—' }}</td>
+                                    <td class="px-6 py-3 text-right">
+                                        @can('update', $v)
+                                            <a href="{{ route('vaccinations.edit', $v) }}" class="text-indigo-600 hover:underline">Editar</a>
+                                        @endcan
+                                    </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="4" class="px-6 py-8 text-center text-gray-500">Sin vacunas registradas.</td></tr>
+                                <tr><td colspan="5" class="px-6 py-8 text-center text-gray-500">Sin vacunas registradas.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

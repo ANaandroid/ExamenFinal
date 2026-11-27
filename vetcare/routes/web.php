@@ -8,6 +8,7 @@ use App\Http\Controllers\MedicalRecordController;
 use App\Http\Controllers\PetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\VaccinationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -45,6 +46,17 @@ Route::middleware('auth')->group(function () {
     Route::resource('mascotas', PetController::class)
         ->parameters(['mascotas' => 'pet'])
         ->names('pets');
+
+    // Carnet de vacunación: las dosis se registran desde la ficha de la mascota.
+    Route::controller(VaccinationController::class)->name('vaccinations.')->group(function () {
+        Route::get('/mascotas/{pet}/vacunas/nueva', 'create')->name('create');
+        Route::post('/mascotas/{pet}/vacunas', 'store')->name('store');
+    });
+
+    Route::resource('vacunas', VaccinationController::class)
+        ->parameters(['vacunas' => 'vaccination'])
+        ->names('vaccinations')
+        ->only(['edit', 'update', 'destroy']);
 
     Route::resource('clientes', ClientController::class)
         ->parameters(['clientes' => 'client'])

@@ -14,4 +14,10 @@ enum VaccinationType: string
             self::Deworming => 'Desparasitación',
         };
     }
+
+    /** Meses hasta el refuerzo (config/vetcare.php → next_dose_months). */
+    public function defaultIntervalMonths(): int
+    {
+        return (int) config("vetcare.next_dose_months.{$this->value}");
+    }
 }
