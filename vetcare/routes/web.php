@@ -9,6 +9,7 @@ use App\Http\Controllers\PetController;
 use App\Http\Controllers\PrescriptionPdfController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicPetProfileController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\StaffScheduleController;
@@ -88,6 +89,11 @@ Route::middleware('auth')->group(function () {
     Route::controller(StaffScheduleController::class)->prefix('personal/{staff}/horario')->name('staff.schedule.')->group(function () {
         Route::get('/', 'edit')->name('edit');
         Route::put('/', 'update')->name('update');
+    });
+
+    Route::controller(ReportController::class)->prefix('reportes')->name('reports.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{report}/csv', 'export')->name('export');
     });
 
     Route::controller(ProfileController::class)->prefix('profile')->name('profile.')->group(function () {

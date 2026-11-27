@@ -48,6 +48,12 @@ return [
         'public_pet' => 30,      // página pública del QR, por IP
     ],
 
+    // Reportes del administrador.
+    'reports' => [
+        'default_months' => 12, // rango por defecto: los últimos N meses
+        'top_services' => 10,
+    ],
+
     // Cantidad de registros por página en los listados.
     'per_page' => [
         'appointments' => 15,

@@ -8,7 +8,7 @@ clientes, mascotas, historia clínica, vacunas y panel de control por rol.
 - Laravel 13 · PHP 8.3+
 - Laravel Breeze (login / registro) con Blade + Tailwind CSS + Alpine.js
 - Spatie Laravel Permission (roles)
-- FullCalendar (agenda) y qrcode (códigos QR, en el navegador)
+- FullCalendar (agenda), Chart.js (gráficos) y qrcode (códigos QR, en el navegador)
 - DomPDF (recetas en PDF)
 - SQLite por defecto (se puede usar MySQL)
 
@@ -54,6 +54,9 @@ verificación queda en `storage/logs/laravel.log` (`MAIL_MAILER=log`).
 - **Código QR por mascota**: página pública `/m/{uuid}` (sin iniciar sesión, `noindex`) que solo
   muestra nombre, foto, especie y el nombre y teléfono del dueño, para que lo contacten si se pierde;
   nada clínico ni la dirección. Desde la ficha se imprime el QR (librería `qrcode` en el navegador).
+- **Reportes** (solo admin): ingresos por mes, citas por estado, servicios más pedidos y especies
+  atendidas, con gráficos (Chart.js), filtro por rango de fechas (por defecto los últimos 12 meses)
+  y exportación a CSV (compatible con Excel).
 - **Carnet de vacunación**: el veterinario o el administrador registra vacunas y
   desparasitaciones; si no se indica la próxima dosis se calcula según el tipo
   (`config/vetcare.php` → `next_dose_months`: vacuna 12 meses, desparasitación 3) o se marca como
@@ -130,7 +133,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 115 pruebas automatizadas
+php artisan test     # 121 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -170,6 +173,7 @@ app/
     VaccinationService.php         Dosis del carnet y cálculo de la próxima
     StaffService.php               Altas, roles y desactivación del personal
     VeterinarianScheduleService.php  Horario semanal de cada veterinario
+    Reports/ClinicReportService.php  Agregaciones de los reportes (en SQL)
   Http/
     Controllers/     Delgados: autorizan, delegan y responden
     Requests/        Validación de cada formulario
@@ -218,7 +222,3 @@ tests/
 - **Código en inglés y textos en español:** las clases y variables siguen las convenciones de
   Laravel, y lo que ve el usuario está en español (`lang/es`).
 - **Pruebas automatizadas** y **formato estándar** verificados en integración continua.
-
-## Próximas etapas
-
-1. Reportes con gráficos
