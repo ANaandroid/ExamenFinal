@@ -5,6 +5,7 @@ namespace App\Services\Billing;
 use App\Models\CashSession;
 use App\Models\User;
 use App\Support\Money;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -18,20 +19,40 @@ class CashRegisterService
         return CashSession::query()->open()->latest('id')->first();
     }
 
-    /** @throws ValidationException si ya hay una caja abierta */
+    /**
+     * Caja abierta, bloqueada hasta que termine la transacción actual. Se usa al
+     * registrar pagos o devoluciones para que nadie cierre la caja a mitad de camino
+     * (el cierre bloquea la misma fila). Debe llamarse dentro de una transacción.
+     */
+    public function lockCurrent(): ?CashSession
+    {
+        return CashSession::query()->open()->latest('id')->lockForUpdate()->first();
+    }
+
+    /**
+     * Abre la caja. Que solo exista una abierta lo garantiza la base de datos
+     * (índice único sobre open_marker), así que dos aperturas simultáneas no pasan.
+     *
+     * @throws ValidationException si ya hay una caja abierta
+     */
     public function open(int $openingCents, User $user): CashSession
     {
-        return DB::transaction(function () use ($openingCents, $user) {
-            if (CashSession::query()->open()->lockForUpdate()->exists()) {
-                throw ValidationException::withMessages(['opening_amount' => 'Ya hay una caja abierta.']);
-            }
+        $alreadyOpen = ValidationException::withMessages(['opening_amount' => 'Ya hay una caja abierta.']);
 
-            return CashSession::create([
+        if ($this->current() !== null) {
+            throw $alreadyOpen;
+        }
+
+        try {
+            return DB::transaction(fn () => CashSession::create([
                 'opened_by' => $user->id,
                 'opened_at' => now(),
                 'opening_amount' => Money::fromCents($openingCents),
-            ]);
-        });
+                'open_marker' => CashSession::OPEN_MARKER,
+            ]));
+        } catch (UniqueConstraintViolationException) {
+            throw $alreadyOpen; // otra persona abrió la caja en el mismo instante
+        }
     }
 
     /**
@@ -51,6 +72,8 @@ class CashRegisterService
             $session->update([
                 'closed_by' => $user->id,
                 'closed_at' => now(),
+                'open_marker' => null, // libera el lugar de "caja abierta"
+
                 'expected_amount' => Money::fromCents($session->expectedCashCents()),
                 'counted_amount' => Money::fromCents($countedCents),
                 'notes' => $notes,
@@ -60,10 +83,14 @@ class CashRegisterService
         });
     }
 
-    /** @throws ValidationException si no hay caja abierta */
+    /**
+     * Caja abierta y bloqueada (llamar dentro de una transacción).
+     *
+     * @throws ValidationException si no hay caja abierta
+     */
     public function requireOpen(): CashSession
     {
-        return $this->current() ?? throw ValidationException::withMessages([
+        return $this->lockCurrent() ?? throw ValidationException::withMessages([
             'amount' => 'Primero abre la caja del día para registrar pagos.',
         ]);
     }

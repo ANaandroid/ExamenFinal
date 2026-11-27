@@ -132,7 +132,7 @@ class InvoiceService
                 ->filter(fn (int $cents) => $cents > 0);
 
             if ($paidByMethod->isNotEmpty()) {
-                $session = $this->cash->current() ?? throw ValidationException::withMessages([
+                $session = $this->cash->lockCurrent() ?? throw ValidationException::withMessages([
                     'void_reason' => 'Abre la caja para registrar la devolución del dinero cobrado.',
                 ]);
 

@@ -189,7 +189,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 179 pruebas automatizadas
+php artisan test     # 191 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -284,6 +284,11 @@ tests/
   - Se guarda el precio vigente al reservar.
   - Clientes y mascotas usan borrado lógico.
   - Un servicio con citas se desactiva en lugar de borrarse.
+  - **Una sola caja abierta**: lo garantiza un índice único en la base de datos, no solo el código; los pagos y las devoluciones bloquean la caja mientras se registran, así que no pueden caer en una caja que se cierra al mismo tiempo.
+  - Las cantidades de venta y de stock admiten como máximo 2 decimales (igual que las columnas), para que el total siempre coincida con lo descontado.
+  - Una dosis ya cobrada no se puede borrar del carnet (primero se anula el comprobante), para no devolver al inventario un producto que ya se consumió.
+  - Los archivos adjuntos se guardan "todo o nada": si uno falla no quedan registros a medias ni archivos huérfanos, y la consulta no se pierde.
+  - El CSV de los reportes neutraliza las celdas que Excel evaluaría como fórmula.
 - **Modo estricto de Eloquent** en desarrollo: detecta consultas N+1 y atributos inexistentes.
 - **Fechas inmutables** (`CarbonImmutable`): evitan modificar una fecha por accidente.
 - **Código en inglés y textos en español:** las clases y variables siguen las convenciones de

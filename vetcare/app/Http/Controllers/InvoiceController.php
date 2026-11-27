@@ -22,11 +22,14 @@ class InvoiceController extends Controller
     {
         Gate::authorize('viewAny', Invoice::class);
 
+        // Los comodines de LIKE (% y _) no tienen sentido en un nombre: se descartan.
+        $search = trim(str_replace(['%', '_'], '', (string) $request->input('search')));
+
         $invoices = Invoice::query()
             ->with('payments')
-            ->when($request->filled('search'), fn ($q) => $q->where(fn ($w) => $w
-                ->where('customer_name', 'like', '%'.$request->input('search').'%')
-                ->orWhere('number', (int) $request->input('search'))))
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->where('customer_name', 'like', "%{$search}%")
+                ->when(ctype_digit($search), fn ($n) => $n->orWhere('number', (int) $search))))
             ->latest('id')
             ->paginate(config('vetcare.per_page.invoices'))
             ->withQueryString();

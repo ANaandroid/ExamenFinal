@@ -22,7 +22,7 @@ class ChargeRequest extends FormRequest
 
         return [
             'product_id' => ['required', 'integer', Rule::exists('products', 'id')->where('active', true)],
-            'quantity' => ['required', 'numeric', 'gt:0', 'max:9999'],
+            'quantity' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999'],
             'pet_id' => ['nullable', 'integer', Rule::exists('pets', 'id')->where('client_id', $client->id)],
         ];
     }

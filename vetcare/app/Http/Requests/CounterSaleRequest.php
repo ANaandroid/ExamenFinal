@@ -28,7 +28,7 @@ class CounterSaleRequest extends MoneyRequest
             'customer_name' => ['nullable', 'string', 'max:150'],
             'lines' => ['required', 'array', 'min:1', 'max:'.self::MAX_LINES],
             'lines.*.product_id' => ['required', 'integer', 'distinct', Rule::exists('products', 'id')->where('active', true)],
-            'lines.*.quantity' => ['required', 'numeric', 'gt:0', 'max:9999'],
+            'lines.*.quantity' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999'],
             'discount' => ['nullable', ...self::AMOUNT],
             'payment_method' => ['nullable', Rule::enum(PaymentMethod::class), 'required_with:payment_amount'],
             'payment_amount' => ['nullable', ...self::AMOUNT],

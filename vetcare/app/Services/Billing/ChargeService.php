@@ -30,6 +30,9 @@ class ChargeService
     {
         $appointment->loadMissing(['pet', 'service']);
 
+        // Una cita antigua o creada sin precio cobra el precio vigente del servicio.
+        $price = $appointment->price ?? $appointment->service->price;
+
         return Charge::firstOrCreate(
             ['source_type' => $appointment->getMorphClass(), 'source_id' => $appointment->id],
             [
@@ -38,8 +41,8 @@ class ChargeService
                 'service_id' => $appointment->service_id,
                 'description' => "{$appointment->service->name} — {$appointment->pet->name}",
                 'quantity' => 1,
-                'unit_price' => $appointment->price,
-                'total' => $appointment->price,
+                'unit_price' => $price,
+                'total' => $price,
             ],
         );
     }
@@ -110,6 +113,17 @@ class ChargeService
             $this->stock->restore($charge, 'Cargo eliminado', $user);
             $charge->delete();
         });
+    }
+
+    /** ¿El cargo de esta vacunación ya está en un comprobante vigente? */
+    public function isBilled(Vaccination $vaccination): bool
+    {
+        return Charge::query()
+            ->where('source_type', $vaccination->getMorphClass())
+            ->where('source_id', $vaccination->id)
+            ->whereNotNull('invoice_id')
+            ->whereNull('cancelled_at')
+            ->exists();
     }
 
     /** Al borrar una vacunación, su cargo se quita si aún no se cobró. */

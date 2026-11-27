@@ -40,9 +40,22 @@ class ReportController extends Controller
             fwrite($out, "\xEF\xBB\xBF"); // BOM: Excel reconoce las tildes
             fputcsv($out, $report->headers(), escape: '');
             foreach ($rows as $row) {
-                fputcsv($out, $row, escape: '');
+                fputcsv($out, array_map($this->neutralizeFormula(...), $row), escape: '');
             }
             fclose($out);
         }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Excel evalúa como fórmula las celdas de texto que empiezan con = + - @ (o tabulación),
+     * así que se les antepone una comilla. Los números se dejan tal cual.
+     */
+    private function neutralizeFormula(mixed $cell): mixed
+    {
+        if (is_string($cell) && ! is_numeric($cell) && preg_match('/^[=+\-@\t\r]/', $cell) === 1) {
+            return "'".$cell;
+        }
+
+        return $cell;
     }
 }

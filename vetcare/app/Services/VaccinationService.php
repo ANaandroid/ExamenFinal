@@ -13,6 +13,7 @@ use App\Services\Inventory\StockService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Carnet de vacunación: registrar dosis, calcular la próxima y dar por
@@ -81,9 +82,18 @@ class VaccinationService
         });
     }
 
+    /** @throws ValidationException si la dosis ya fue cobrada en un comprobante vigente */
     public function delete(Vaccination $vaccination, ?User $deletedBy = null): void
     {
         DB::transaction(function () use ($vaccination, $deletedBy) {
+            // Una dosis cobrada no se borra: el producto ya se consumió y el cliente ya pagó.
+            // Hay que anular primero el comprobante.
+            if ($this->charges->isBilled($vaccination)) {
+                throw ValidationException::withMessages([
+                    'vaccination' => 'Esta dosis ya fue cobrada en un comprobante. Anula el comprobante antes de eliminarla.',
+                ]);
+            }
+
             $vaccination->delete();
 
             // Si había descontado stock, la dosis vuelve al inventario; su cargo, si no se cobró, se quita.

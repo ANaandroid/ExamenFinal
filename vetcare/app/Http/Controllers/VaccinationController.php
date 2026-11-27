@@ -11,6 +11,7 @@ use App\Models\Vaccination;
 use App\Services\VaccinationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class VaccinationController extends Controller
@@ -72,7 +73,11 @@ class VaccinationController extends Controller
     {
         Gate::authorize('delete', $vaccination);
 
-        $this->vaccinations->delete($vaccination, request()->user());
+        try {
+            $this->vaccinations->delete($vaccination, request()->user());
+        } catch (ValidationException $e) {
+            return back()->with('error', $e->validator->errors()->first());
+        }
 
         return to_route('pets.show', $vaccination->pet_id)->with('success', 'Registro eliminado del carnet.');
     }

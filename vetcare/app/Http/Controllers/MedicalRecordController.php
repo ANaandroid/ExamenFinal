@@ -11,6 +11,7 @@ use App\Services\Messaging\WhatsAppLinkBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use Throwable;
 
 class MedicalRecordController extends Controller
 {
@@ -36,7 +37,16 @@ class MedicalRecordController extends Controller
         Gate::authorize('create', [MedicalRecord::class, $appointment]);
 
         $record = $this->records->recordConsultation($appointment, $request->consultationAttributes(), $request->prescription());
-        $this->attachments->store($record, $request->attachments(), $request->user());
+
+        try {
+            $this->attachments->store($record, $request->attachments(), $request->user());
+        } catch (Throwable $e) {
+            report($e);
+
+            // La consulta ya está guardada: no se pierde el trabajo del veterinario.
+            return to_route('medical-records.show', $record)
+                ->with('error', 'La consulta se guardó, pero no se pudieron subir los archivos. Agrégalos desde aquí.');
+        }
 
         return to_route('medical-records.show', $record)->with('success', 'Consulta registrada y cita marcada como atendida.');
     }

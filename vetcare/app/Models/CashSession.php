@@ -14,8 +14,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class CashSession extends Model
 {
+    /** Valor de open_marker mientras la caja está abierta (único: no puede haber dos). */
+    public const OPEN_MARKER = 1;
+
     protected $fillable = [
-        'opened_by', 'opened_at', 'opening_amount',
+        'opened_by', 'opened_at', 'opening_amount', 'open_marker',
         'closed_by', 'closed_at', 'expected_amount', 'counted_amount', 'notes',
     ];
 
