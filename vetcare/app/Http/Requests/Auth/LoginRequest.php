@@ -42,7 +42,8 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        // Un usuario desactivado no puede iniciar sesión (mismo mensaje genérico).
+        if (! Auth::attemptWhen($this->only('email', 'password'), fn ($user) => $user->active, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([

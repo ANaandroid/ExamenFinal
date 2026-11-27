@@ -9,6 +9,8 @@ use App\Http\Controllers\PetController;
 use App\Http\Controllers\PrescriptionPdfController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\StaffController;
+use App\Http\Controllers\StaffScheduleController;
 use App\Http\Controllers\VaccinationController;
 use Illuminate\Support\Facades\Route;
 
@@ -69,6 +71,16 @@ Route::middleware('auth')->group(function () {
         ->parameters(['servicios' => 'service'])
         ->names('services')
         ->except('show');
+
+    Route::resource('personal', StaffController::class)
+        ->parameters(['personal' => 'staff'])
+        ->names('staff')
+        ->except(['show', 'destroy']); // el personal se desactiva, no se borra
+
+    Route::controller(StaffScheduleController::class)->prefix('personal/{staff}/horario')->name('staff.schedule.')->group(function () {
+        Route::get('/', 'edit')->name('edit');
+        Route::put('/', 'update')->name('update');
+    });
 
     Route::controller(ProfileController::class)->prefix('profile')->name('profile.')->group(function () {
         Route::get('/', 'edit')->name('edit');

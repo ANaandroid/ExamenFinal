@@ -7,6 +7,7 @@
         ['route' => 'clients.index', 'match' => 'clients.*', 'label' => 'Clientes', 'show' => $user->can('viewAny', \App\Models\Client::class)],
         ['route' => 'pets.index', 'match' => 'pets.*', 'label' => $user->isClient() ? 'Mis mascotas' : 'Mascotas', 'show' => true],
         ['route' => 'services.index', 'match' => 'services.*', 'label' => 'Servicios', 'show' => $user->can('viewAny', \App\Models\Service::class)],
+        ['route' => 'staff.index', 'match' => 'staff.*', 'label' => 'Personal', 'show' => $user->can('viewAny', \App\Models\User::class)],
     ];
     $isActive = fn ($match) => collect(explode('|', $match))->contains(fn ($m) => request()->routeIs($m));
 @endphp

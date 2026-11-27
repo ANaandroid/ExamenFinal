@@ -16,7 +16,7 @@ clientes, mascotas, historia clínica, vacunas y panel de control por rol.
 
 | Rol | Puede |
 |---|---|
-| **admin** | Todo, incluyendo servicios y precios, y eliminar citas |
+| **admin** | Todo, incluyendo servicios y precios, el personal y sus horarios, y eliminar citas |
 | **recepcionista** | Clientes, mascotas, agendar / reprogramar / cancelar citas |
 | **veterinario** | Ver su agenda, cambiar el estado de sus citas, ver clientes y mascotas |
 | **cliente** | Portal propio: registrar sus mascotas, reservar y cancelar sus citas |
@@ -41,6 +41,11 @@ verificación queda en `storage/logs/laravel.log` (`MAIL_MAILER=log`).
   duración, notas) e indicaciones; se descargan en **PDF** (DomPDF) con los datos de la clínica
   (`config/vetcare.php` → `clinic`), la mascota, el dueño y la firma del veterinario con su
   colegiatura. La ven el personal y el dueño de la mascota.
+- **Personal y horarios** (solo admin): crear, editar y desactivar administradores,
+  veterinarios y recepcionistas; perfil del veterinario (colegiatura, especialidad, color en la
+  agenda) y horario semanal con varios bloques por día que no se cruzan. Un usuario desactivado no
+  puede iniciar sesión (y si estaba conectado, se cierra su sesión). No se puede desactivar uno
+  mismo ni dejar a la clínica sin administrador activo.
 - **Carnet de vacunación**: el veterinario o el administrador registra vacunas y
   desparasitaciones; si no se indica la próxima dosis se calcula según el tipo
   (`config/vetcare.php` → `next_dose_months`: vacuna 12 meses, desparasitación 3) o se marca como
@@ -107,7 +112,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 88 pruebas automatizadas
+php artisan test     # 99 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
@@ -145,11 +150,13 @@ app/
     ServiceCatalogService.php      Eliminar o desactivar servicios del catálogo
     MedicalRecordService.php       Registrar la consulta (y cerrar la cita) y corregirla
     VaccinationService.php         Dosis del carnet y cálculo de la próxima
+    StaffService.php               Altas, roles y desactivación del personal
+    VeterinarianScheduleService.php  Horario semanal de cada veterinario
   Http/
     Controllers/     Delgados: autorizan, delegan y responden
     Requests/        Validación de cada formulario
     Resources/       CalendarEventResource (formato JSON para FullCalendar)
-  Policies/          Permisos por modelo: Appointment, Client, MedicalRecord, Pet, Prescription, Service, Vaccination
+  Policies/          Permisos por modelo: Appointment, Client, MedicalRecord, Pet, Prescription, Service, User, Vaccination
   Models/            Relaciones, casts a enums y scopes de consulta reutilizables
 config/vetcare.php   Reglas configurables (moneda, minutos por turno, alertas de vacunas)
 database/
@@ -194,7 +201,6 @@ tests/
 
 ## Próximas etapas
 
-1. Gestión de veterinarios y sus horarios desde el panel
-2. Notificaciones por correo (confirmación y recordatorio 24 h antes)
-3. Código QR por mascota
-4. Reportes con gráficos
+1. Notificaciones por correo (confirmación y recordatorio 24 h antes)
+2. Código QR por mascota
+3. Reportes con gráficos

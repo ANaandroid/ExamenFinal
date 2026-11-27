@@ -20,6 +20,11 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable;
 
+    /** Valores por defecto (iguales a los de la migración) para el modelo en memoria. */
+    protected $attributes = [
+        'active' => true,
+    ];
+
     protected function casts(): array
     {
         return [
