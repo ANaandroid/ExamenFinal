@@ -58,6 +58,18 @@
         </div>
 
         <div class="lg:col-span-2 space-y-6">
+            @php($weightHistory = $pet->weightHistory())
+            <x-card title="Curva de peso">
+                @if ($weightHistory->count() >= 2)
+                    <div class="h-56">
+                        <canvas id="weight-chart" data-points="{{ $weightHistory->toJson() }}" aria-label="Curva de peso de {{ $pet->name }}"></canvas>
+                    </div>
+                    @vite('resources/js/weight-chart.js')
+                @else
+                    <p class="text-sm text-gray-500">La curva aparece cuando haya al menos dos consultas con peso registrado.</p>
+                @endif
+            </x-card>
+
             <x-card title="Carnet de vacunación" :padding="false">
                 @can('create', [App\Models\Vaccination::class, $pet])
                     <x-slot name="actions">

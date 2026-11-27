@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -67,6 +68,25 @@ class Pet extends Model
     public function vaccinations(): HasMany
     {
         return $this->hasMany(Vaccination::class)->latest('applied_at');
+    }
+
+    /**
+     * Peso registrado en cada consulta, de la más antigua a la más reciente
+     * (para la curva de peso). Usa las consultas ya cargadas si las hay.
+     *
+     * @return SupportCollection<int, array{date: string, weight: float}>
+     */
+    public function weightHistory(): SupportCollection
+    {
+        return $this->medicalRecords
+            ->whereNotNull('weight')
+            ->sortBy('visit_date')
+            ->map(fn (MedicalRecord $record) => [
+                'date' => $record->visit_date->format('d/m/Y'),
+                'weight' => (float) $record->weight,
+            ])
+            ->values()
+            ->toBase();
     }
 
     public function isOwnedBy(User $user): bool

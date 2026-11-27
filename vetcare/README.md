@@ -38,6 +38,7 @@ verificación queda en `storage/logs/laravel.log` (`MAIL_MAILER=log`).
   **O**bjetivo (peso, temperatura, frecuencia cardiaca, examen físico), **E**valuación (diagnóstico)
   y **P**lan (tratamiento, receta, próxima visita) — ver `App\Enums\SoapSection`; al guardarla la cita queda *atendida* y el peso pasa a la ficha de la mascota.
   El cliente solo lee la historia de sus mascotas.
+- **Curva de peso**: gráfico (Chart.js) en la ficha de la mascota con el peso de cada consulta.
 - **Adjuntos de la consulta**: radiografías, análisis y fotos (PDF, JPG, PNG; tamaño máximo en
   `config/vetcare.php` → `attachments`). Se guardan en un **disco privado** con nombre aleatorio y
   solo se descargan por una ruta protegida por Policy (personal o dueño de la mascota). Borrar el
@@ -157,7 +158,7 @@ Contraseña de todos: **`password`**
 ## Pruebas y calidad
 
 ```bash
-php artisan test     # 133 pruebas automatizadas
+php artisan test     # 135 pruebas automatizadas
 composer lint        # revisa el formato del código (Laravel Pint, estilo PSR-12)
 composer format      # corrige el formato automáticamente
 ```
